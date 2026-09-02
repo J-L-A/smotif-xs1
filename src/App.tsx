@@ -763,8 +763,8 @@ function App() {
                 />
               ))}
 
-              {/* Quick Add Layer Button */}
-              {(engineStarted || isRemoteMode) && (
+              {/* Quick Add Layer Button (Desktop Host Only) */}
+              {!isRemoteMode && engineStarted && (
                 <div
                   className="add-layer-card"
                   onClick={() => setIsCustomizeOpen(true)}

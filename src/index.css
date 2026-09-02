@@ -2916,6 +2916,28 @@ body {
   display: none;
 }
 
+.synth-chassis.remote-touch-mode .remote-surface-banner {
+  padding: 3px 10px;
+  background: #004d52;
+  border-bottom: 1px solid #00acc1;
+  min-height: 24px;
+}
+
+.synth-chassis.remote-touch-mode .remote-surface-title {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.synth-chassis.remote-touch-mode .remote-surface-badge {
+  font-size: 8px;
+  padding: 1px 5px;
+}
+
+.synth-chassis.remote-touch-mode .remote-exit-btn {
+  font-size: 8.5px;
+  padding: 2px 7px;
+}
+
 .synth-chassis.remote-touch-mode .synth-content {
   height: 100%;
   width: 100%;
@@ -2924,8 +2946,42 @@ body {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 8px 14px;
-  gap: 8px;
+  padding: 4px 10px;
+  gap: 4px;
+}
+
+.synth-chassis.remote-touch-mode .top-bar {
+  padding-bottom: 2px;
+  gap: 6px;
+}
+
+.synth-chassis.remote-touch-mode .brand-name {
+  font-size: 15px;
+}
+
+.synth-chassis.remote-touch-mode .brand-subtitle {
+  display: none;
+}
+
+.synth-chassis.remote-touch-mode .lcd-display {
+  padding: 4px 12px;
+  min-width: 200px;
+}
+
+.synth-chassis.remote-touch-mode .lcd-title {
+  font-size: 8px;
+}
+
+.synth-chassis.remote-touch-mode .lcd-value {
+  font-size: 14px;
+}
+
+.synth-chassis.remote-touch-mode .lcd-hint {
+  display: none;
+}
+
+.synth-chassis.remote-touch-mode .transpose-controls {
+  transform: scale(0.85);
 }
 
 .synth-chassis.remote-touch-mode .workstation-body {
@@ -2936,17 +2992,77 @@ body {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  gap: 8px;
+  gap: 4px;
 }
 
 .synth-chassis.remote-touch-mode .middle-dashboard-row {
   flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.synth-chassis.remote-touch-mode .patch-module-panel,
+.synth-chassis.remote-touch-mode .ambient-pad-module-panel {
+  padding: 4px 8px;
+  gap: 3px;
+  min-height: auto;
+}
+
+.synth-chassis.remote-touch-mode .module-header {
+  padding-bottom: 2px;
+}
+
+.synth-chassis.remote-touch-mode .category-pill-bar {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.synth-chassis.remote-touch-mode .category-pill-btn {
+  font-size: 8.5px;
+  padding: 2px 6px;
+}
+
+.synth-chassis.remote-touch-mode .preset-scroll-area {
+  max-height: 38px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.synth-chassis.remote-touch-mode .preset-card {
+  min-width: 95px;
+  padding: 3px 6px;
+}
+
+.synth-chassis.remote-touch-mode .preset-name {
+  font-size: 9px;
+}
+
+.synth-chassis.remote-touch-mode .pad-grid {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3px;
+}
+
+.synth-chassis.remote-touch-mode .pad-btn {
+  height: 22px;
+  font-size: 9px;
+  padding: 0;
+}
+
+.synth-chassis.remote-touch-mode .pad-volume-knob {
+  transform: scale(0.8);
 }
 
 .synth-chassis.remote-touch-mode .mixer-section {
   flex: 1;
   min-height: 0;
   display: flex;
+  gap: 5px;
   align-items: stretch;
   overflow: hidden;
 }
@@ -2955,6 +3071,7 @@ body {
   flex: 1;
   min-height: 0;
   display: flex;
+  gap: 5px;
   align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
@@ -2967,38 +3084,125 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 10px 8px;
+  align-items: center;
+  padding: 6px 4px;
+  background: #fbf9f6;
+  border: 1px solid #e0dbd3;
+  border-radius: 6px;
+}
+
+.synth-chassis.remote-touch-mode .fader-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.synth-chassis.remote-touch-mode .fader-meter {
+  height: 50px;
+  display: block;
 }
 
 .synth-chassis.remote-touch-mode .fader-track {
   flex: 1;
-  min-height: 160px;
+  min-height: 90px;
   height: auto;
-  width: 54px;
+  width: 46px;
 }
 
 .synth-chassis.remote-touch-mode .fader-thumb {
-  width: 48px;
-  height: 38px;
+  width: 44px;
+  height: 32px;
   border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.35);
 }
 
+.synth-chassis.remote-touch-mode .fader-value {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.synth-chassis.remote-touch-mode .fader-send {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  transform: scale(0.85);
+}
+
+.synth-chassis.remote-touch-mode .fader-buttons {
+  display: flex;
+  gap: 3px;
+}
+
+.synth-chassis.remote-touch-mode .fader-btn {
+  width: 24px;
+  height: 19px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* Master Section - Ergonomic Horizontal Knobs Layout */
 .synth-chassis.remote-touch-mode .master-section {
   min-width: 140px;
-  padding: 10px 14px;
+  max-width: 170px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-items: center;
+  background: #f4f0e8;
+  border: 1px solid #dcd7ce;
+  border-radius: 6px;
+  border-left: 2px solid var(--accent-cyan);
+  gap: 4px;
+}
+
+.synth-chassis.remote-touch-mode .master-header {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
 }
 
 .synth-chassis.remote-touch-mode .led-meter {
   display: flex !important;
   width: 100%;
+  gap: 4px;
 }
 
 .synth-chassis.remote-touch-mode .led-meter-bg {
-  height: 95px;
+  height: 50px;
+}
+
+.synth-chassis.remote-touch-mode .master-controls {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: center;
+  gap: 2px;
+}
+
+.synth-chassis.remote-touch-mode .knob {
+  width: 32px;
+  height: 32px;
+}
+
+.synth-chassis.remote-touch-mode .knob-label {
+  font-size: 7px;
+  font-weight: 800;
+}
+
+.synth-chassis.remote-touch-mode .sustain-btn {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 8.5px;
+  font-weight: 800;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.synth-chassis.remote-touch-mode .layer-indicator {
+  display: none;
 }
 
 .synth-chassis.remote-touch-mode .keyboard-container,
@@ -3006,226 +3210,26 @@ body {
   display: none;
 }
 
-/* ─── Remote Controller: Small Screens (phones, small tablets in portrait) ─── */
+/* ─── Remote Controller: Small Phone Screens (under 600px width) ─── */
 
-@media (max-width: 768px) {
-  .synth-chassis.remote-touch-mode .synth-content {
-    padding: 4px 6px;
-    gap: 4px;
+@media (max-width: 600px) {
+  .synth-chassis.remote-touch-mode .middle-dashboard-row {
+    grid-template-columns: 1fr;
   }
 
-  .synth-chassis.remote-touch-mode .top-bar {
-    flex-wrap: wrap;
-    gap: 4px;
-    padding-bottom: 4px;
+  .synth-chassis.remote-touch-mode .ambient-pad-module-panel {
+    display: none;
   }
 
   .synth-chassis.remote-touch-mode .top-bar-left {
     display: none;
   }
 
-  .synth-chassis.remote-touch-mode .top-bar-center {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-display {
-    padding: 4px 8px;
-    min-height: auto;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-value {
-    font-size: 13px;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-hint {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .transpose-controls {
-    transform: scale(0.85);
-    transform-origin: center;
-  }
-
-  .synth-chassis.remote-touch-mode .top-bar-right {
-    gap: 4px;
-  }
-
-  .synth-chassis.remote-touch-mode .recorder-section {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .midi-status {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .middle-dashboard-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-
-  .synth-chassis.remote-touch-mode .patch-module-panel {
-    min-height: auto;
-    padding: 6px 8px;
-    gap: 4px;
-  }
-
-  .synth-chassis.remote-touch-mode .module-header {
-    padding-bottom: 3px;
-  }
-
-  .synth-chassis.remote-touch-mode .preset-scroll-area {
-    max-height: 48px;
-  }
-
-  .synth-chassis.remote-touch-mode .ambient-pad-module-panel {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .mixer-section {
-    gap: 4px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-strip {
-    padding: 6px 4px;
-    min-width: 48px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-label {
-    font-size: 8px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-meter {
-    height: 60px;
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-track {
-    min-height: 100px;
-    width: 44px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-thumb {
-    width: 40px;
-    height: 32px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-value {
-    font-size: 9px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-send {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-btn {
-    width: 24px;
-    height: 20px;
-    font-size: 9px;
-  }
-
   .synth-chassis.remote-touch-mode .master-section {
     min-width: 100px;
-    padding: 6px 8px;
-    gap: 6px;
   }
 
-  .synth-chassis.remote-touch-mode .master-header {
-    font-size: 8px;
-  }
-
-  .synth-chassis.remote-touch-mode .knob {
-    width: 32px;
-    height: 32px;
-  }
-
-  .synth-chassis.remote-touch-mode .knob-label {
-    font-size: 6.5px;
-  }
-
-  .synth-chassis.remote-touch-mode .led-meter {
-    display: flex !important;
-  }
-
-  .synth-chassis.remote-touch-mode .led-meter-bg {
-    height: 65px;
-  }
-
-  .synth-chassis.remote-touch-mode .sustain-btn {
-    font-size: 7.5px;
-    padding: 3px 6px;
-  }
-
-  .synth-chassis.remote-touch-mode .layer-indicator {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .add-layer-card {
-    display: none;
-  }
-
-  .synth-chassis.remote-touch-mode .remote-surface-banner {
-    padding: 5px 10px;
-  }
-
-  .synth-chassis.remote-touch-mode .remote-surface-title {
-    font-size: 9px;
-  }
-
-  .synth-chassis.remote-touch-mode .remote-surface-badge {
-    font-size: 7.5px;
-  }
-}
-
-/* ─── Remote Controller: Very short screens (landscape phones) ─── */
-
-@media (max-height: 500px) {
-  .synth-chassis.remote-touch-mode .synth-content {
-    padding: 2px 8px;
-    gap: 2px;
-  }
-
-  .synth-chassis.remote-touch-mode .top-bar {
-    padding-bottom: 2px;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-display {
-    padding: 3px 6px;
-    min-height: auto;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-title {
-    font-size: 7px;
-  }
-
-  .synth-chassis.remote-touch-mode .lcd-value {
-    font-size: 12px;
-  }
-
-  .synth-chassis.remote-touch-mode .middle-dashboard-row {
-    gap: 2px;
-  }
-
-  .synth-chassis.remote-touch-mode .patch-module-panel,
-  .synth-chassis.remote-touch-mode .ambient-pad-module-panel {
-    min-height: auto;
-    padding: 4px 6px;
-    gap: 2px;
-  }
-
-  .synth-chassis.remote-touch-mode .preset-scroll-area {
-    max-height: 40px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-track {
-    min-height: 60px;
-  }
-
-  .synth-chassis.remote-touch-mode .fader-meter {
-    height: 50px;
-  }
-
-  .synth-chassis.remote-touch-mode .remote-surface-banner {
-    padding: 3px 8px;
+  .synth-chassis.remote-touch-mode .master-controls {
+    flex-direction: column;
   }
 }
