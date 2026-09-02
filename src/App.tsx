@@ -1,0 +1,748 @@
+import { useState, useCallback, useRef, useEffect } from 'react';
+import './firebase';
+import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
+import { midiManager } from './audio/midi';
+import { Keyboard } from './components/Keyboard';
+import { Fader } from './components/ui/Fader';
+import { Knob } from './components/ui/Knob';
+import { VuMeter } from './components/ui/VuMeter';
+import { CustomizeModal } from './components/ui/CustomizeModal';
+import { SettingsModal } from './components/ui/SettingsModal';
+import { RemoteModal } from './components/ui/RemoteModal';
+import { RemoteBanner } from './components/ui/RemoteBanner';
+import { AmbientPadBar } from './components/ui/AmbientPadBar';
+import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
+import { recorder } from './audio/recorder';
+import { remoteService, type RemoteMessage } from './services/remote';
+import { droneEngine, type DroneKey } from './audio/drone';
+import type { LoadProgress } from 'smplr';
+import type { LayerConfig } from './audio/engine';
+
+function App() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const isRemoteMode = urlParams.get('remote') === 'true';
+  const sessionParam = urlParams.get('session') || '';
+
+  const [engineStarted, setEngineStarted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [layerProgress, setLayerProgress] = useState<Map<number, LoadProgress>>(new Map());
+  const [midiConnected, setMidiConnected] = useState(false);
+  const [midiDevice, setMidiDevice] = useState('');
+  const [midiActivity, setMidiActivity] = useState(false);
+  const midiTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const [userPatches, setUserPatches] = useState<MultiPatch[]>(() => {
+    const saved = localStorage.getItem('smotif-user-patches');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const allPatches = [...MULTI_PATCHES, ...userPatches];
+
+  const [currentPatch, setCurrentPatch] = useState<MultiPatch>(MULTI_PATCHES[0]);
+  const [layers, setLayers] = useState<LayerState[]>([]);
+  const [masterVolume, setMasterVolume] = useState(100);
+  const [reverbDecay, setReverbDecay] = useState(80);
+  const [reverbMix, setReverbMix] = useState(65);
+  const [sustainOn, setSustainOn] = useState(false);
+  const [transpose, setTranspose] = useState(0);
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordTime, setRecordTime] = useState(0);
+  const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [selectedPatchCategory, setSelectedPatchCategory] = useState<string>('ALL');
+
+  // Wireless Remote Tablet Surface State
+  const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
+  const [sessionCode, setSessionCode] = useState(sessionParam);
+  const [remoteConnectedCount, setRemoteConnectedCount] = useState(0);
+  const [remoteConnectedToHost, setRemoteConnectedToHost] = useState(false);
+  const [remotePadPlaying, setRemotePadPlaying] = useState(false);
+  const [remotePadKey, setRemotePadKey] = useState<DroneKey>('C');
+  const [remotePadVolume, setRemotePadVolume] = useState(75);
+
+  // Subscribe to layer changes from engine in host mode
+  useEffect(() => {
+    if (!isRemoteMode) {
+      engine.setOnLayersChanged((newLayers) => {
+        setLayers([...newLayers]);
+      });
+      engine.setOnLoadProgress((idx, progress) => {
+        setLayerProgress((prev) => {
+          const next = new Map(prev);
+          next.set(idx, progress);
+          return next;
+        });
+      });
+      
+      recorder.setCallbacks(
+        (recording) => setIsRecording(recording),
+        (time) => setRecordTime(time)
+      );
+    }
+  }, [isRemoteMode]);
+
+  const broadcastState = useCallback(() => {
+    if (isRemoteMode) return;
+    remoteService.sendToRemotes({
+      type: 'STATE_SYNC',
+      payload: {
+        patchId: currentPatch.id,
+        layers: layers.map((l) => ({
+          volume: l.volume,
+          reverbSend: l.reverbSend,
+          muted: l.muted,
+          solo: l.solo,
+          loaded: l.loaded,
+          label: l.label,
+          color: l.color,
+        })),
+        masterVolume,
+        reverbDecay,
+        reverbMix,
+        sustainOn,
+        transpose,
+        dronePlaying: droneEngine.isPlaying,
+        droneKey: droneEngine.currentKey,
+        droneVolume: droneEngine.volume,
+      },
+    });
+  }, [isRemoteMode, currentPatch.id, layers, masterVolume, reverbDecay, reverbMix, sustainOn, transpose]);
+
+  const switchPatch = useCallback(async (patch: MultiPatch) => {
+    setCurrentPatch(patch);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_PATCH', patchId: patch.id });
+    } else if (engineStarted) {
+      setIsLoading(true);
+      setLayerProgress(new Map());
+      await engine.loadMultiPatch(patch);
+      setIsLoading(false);
+      setLayerProgress(new Map());
+    }
+  }, [isRemoteMode, engineStarted]);
+
+  // Handle incoming remote commands on host
+  const handleRemoteAction = useCallback((msg: RemoteMessage) => {
+    switch (msg.type) {
+      case 'SET_PATCH': {
+        const found = allPatches.find((p) => p.id === msg.patchId);
+        if (found) switchPatch(found);
+        break;
+      }
+      case 'SET_LAYER_VOL':
+        engine.setLayerVolume(msg.layerIndex, msg.volume);
+        break;
+      case 'SET_LAYER_REVERB':
+        engine.setLayerReverbSend(msg.layerIndex, msg.reverbSend);
+        break;
+      case 'SET_LAYER_MUTE':
+        engine.toggleMute(msg.layerIndex);
+        break;
+      case 'SET_LAYER_SOLO':
+        engine.toggleSolo(msg.layerIndex);
+        break;
+      case 'SET_MASTER_VOL':
+        setMasterVolume(msg.volume);
+        engine.setMasterVolume(msg.volume);
+        break;
+      case 'SET_REVERB_MIX':
+        setReverbMix(msg.mix);
+        engine.setReverbMix(msg.mix / 127);
+        break;
+      case 'SET_DECAY':
+        setReverbDecay(msg.decay);
+        engine.setDecay(msg.decay);
+        break;
+      case 'SET_SUSTAIN':
+        engine.setSustain(msg.on);
+        setSustainOn(msg.on);
+        break;
+      case 'SET_TRANSPOSE':
+        engine.setTranspose(msg.transpose);
+        setTranspose(msg.transpose);
+        break;
+      case 'TRIGGER_PAD':
+        if (msg.isToggle) {
+          droneEngine.toggle();
+        } else {
+          droneEngine.play(msg.key as DroneKey);
+        }
+        break;
+      case 'SET_PAD_VOL':
+        droneEngine.setVolume(msg.volume);
+        break;
+      case 'PANIC':
+        midiManager.panic();
+        break;
+    }
+  }, [allPatches, switchPatch]);
+
+  // Initialize Remote Controller on Tablet
+  useEffect(() => {
+    if (isRemoteMode && sessionParam) {
+      remoteService.initRemote(
+        sessionParam,
+        (state) => {
+          if (state.patchId) {
+            const p = allPatches.find((x) => x.id === state.patchId);
+            if (p) setCurrentPatch(p);
+          }
+          if (state.masterVolume !== undefined) setMasterVolume(state.masterVolume);
+          if (state.reverbDecay !== undefined) setReverbDecay(state.reverbDecay);
+          if (state.reverbMix !== undefined) setReverbMix(state.reverbMix);
+          if (state.sustainOn !== undefined) setSustainOn(state.sustainOn);
+          if (state.transpose !== undefined) setTranspose(state.transpose);
+          if (state.dronePlaying !== undefined) setRemotePadPlaying(state.dronePlaying);
+          if (state.droneKey !== undefined) setRemotePadKey(state.droneKey);
+          if (state.droneVolume !== undefined) setRemotePadVolume(state.droneVolume);
+          if (state.layers) {
+            setLayers(state.layers.map((l: any) => ({
+              ...l,
+              type: l.type || 'acoustic_grand_piano',
+              pan: 0,
+              octaveShift: 0,
+            })));
+          }
+        },
+        (connected) => setRemoteConnectedToHost(connected)
+      );
+    }
+  }, [isRemoteMode, sessionParam, allPatches]);
+
+  // Host auto-broadcasts state changes to connected tablets
+  useEffect(() => {
+    if (!isRemoteMode && remoteConnectedCount > 0) {
+      broadcastState();
+    }
+  }, [isRemoteMode, remoteConnectedCount, broadcastState]);
+
+  const handleOpenRemoteModal = async () => {
+    if (!sessionCode) {
+      const code = await remoteService.initHost(
+        handleRemoteAction,
+        (_connected, count) => {
+          setRemoteConnectedCount(count);
+          broadcastState();
+        }
+      );
+      setSessionCode(code);
+    }
+    setIsRemoteModalOpen(true);
+  };
+
+  const startEngine = async () => {
+    if (isRemoteMode) return;
+    setIsLoading(true);
+    await engine.init();
+    await engine.resume();
+    await engine.loadMultiPatch(currentPatch);
+    setIsLoading(false);
+    setLayerProgress(new Map());
+    setEngineStarted(true);
+
+    midiManager.init(
+      (connected, deviceName) => {
+        setMidiConnected(connected);
+        setMidiDevice(deviceName);
+      },
+      () => {
+        setMidiActivity(true);
+        clearTimeout(midiTimeout.current);
+        midiTimeout.current = setTimeout(() => setMidiActivity(false), 100);
+      },
+      (on) => {
+        setSustainOn(on);
+      }
+    );
+  };
+
+  const savePatch = useCallback(() => {
+    const currentConfigLayers = layers.map((l) => ({
+      type: l.type,
+      label: l.label,
+      color: l.color,
+      defaultVolume: l.volume,
+      defaultReverbSend: l.reverbSend,
+      octaveShift: l.octaveShift,
+      pan: l.pan,
+    }));
+
+    const isUserPatch = currentPatch.id.startsWith('user-');
+    const newId = isUserPatch ? currentPatch.id : `user-${Date.now()}`;
+    const newName = isUserPatch ? currentPatch.name : `${currentPatch.name} (Custom)`;
+
+    const newPatch: MultiPatch = {
+      id: newId,
+      name: newName,
+      category: 'User',
+      description: 'Custom user patch',
+      layers: currentConfigLayers,
+    };
+
+    let updatedPatches: MultiPatch[];
+    if (isUserPatch) {
+      updatedPatches = userPatches.map((p) => (p.id === newId ? newPatch : p));
+    } else {
+      updatedPatches = [...userPatches, newPatch];
+    }
+    
+    setUserPatches(updatedPatches);
+    localStorage.setItem('smotif-user-patches', JSON.stringify(updatedPatches));
+    setCurrentPatch(newPatch);
+  }, [layers, currentPatch, userPatches]);
+
+  const handleSaveAsPatch = useCallback((name: string, customLayers: LayerConfig[]) => {
+    const isUserPatch = currentPatch.id.startsWith('user-');
+    const newId = isUserPatch && currentPatch.name === name ? currentPatch.id : `user-${Date.now()}`;
+    const newPatch: MultiPatch = {
+      id: newId,
+      name,
+      category: 'User',
+      description: 'Custom user patch',
+      layers: customLayers,
+    };
+
+    let updatedPatches: MultiPatch[];
+    if (isUserPatch && currentPatch.name === name) {
+      updatedPatches = userPatches.map((p) => (p.id === newId ? newPatch : p));
+    } else {
+      updatedPatches = [...userPatches, newPatch];
+    }
+
+    setUserPatches(updatedPatches);
+    localStorage.setItem('smotif-user-patches', JSON.stringify(updatedPatches));
+    setCurrentPatch(newPatch);
+  }, [currentPatch, userPatches]);
+
+  const deleteUserPatch = useCallback((patchId: string) => {
+    if (!confirm('Are you sure you want to delete this custom user patch?')) return;
+    const updated = userPatches.filter((p) => p.id !== patchId);
+    setUserPatches(updated);
+    localStorage.setItem('smotif-user-patches', JSON.stringify(updated));
+    switchPatch(MULTI_PATCHES[0]);
+  }, [userPatches, switchPatch]);
+
+  const resetPatch = useCallback(() => {
+    if (confirm('Reset this patch to its saved state?')) {
+      switchPatch(currentPatch);
+    }
+  }, [currentPatch, switchPatch]);
+
+  const handleMasterVolume = useCallback((v: number) => {
+    setMasterVolume(v);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_MASTER_VOL', volume: v });
+    } else {
+      engine.setMasterVolume(v);
+    }
+  }, [isRemoteMode]);
+
+  const handleDecay = useCallback((v: number) => {
+    setReverbDecay(v);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_DECAY', decay: v });
+    } else {
+      engine.setDecay(v);
+    }
+  }, [isRemoteMode]);
+
+  const handleReverbMix = useCallback((v: number) => {
+    setReverbMix(v);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_REVERB_MIX', mix: v });
+    } else {
+      engine.setReverbMix(v / 127);
+    }
+  }, [isRemoteMode]);
+
+  // Compute total loading progress
+  const totalLoaded = Array.from(layerProgress.values()).reduce((sum, p) => sum + p.loaded, 0);
+  const totalSamples = Array.from(layerProgress.values()).reduce((sum, p) => sum + p.total, 0);
+  const loadPercent = totalSamples > 0 ? Math.round((totalLoaded / totalSamples) * 100) : 0;
+
+  // Transpose handler
+  const handleTranspose = useCallback((amount: number) => {
+    let newTranspose = transpose + amount;
+    newTranspose = Math.max(-24, Math.min(24, newTranspose));
+    setTranspose(newTranspose);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_TRANSPOSE', transpose: newTranspose });
+    } else {
+      engine.setTranspose(newTranspose);
+    }
+  }, [transpose, isRemoteMode]);
+
+  // Sustain toggle handler
+  const handleSustainToggle = useCallback(() => {
+    if (isRemoteMode) {
+      const next = !sustainOn;
+      setSustainOn(next);
+      remoteService.sendToHost({ type: 'SET_SUSTAIN', on: next });
+    } else {
+      const newState = engine.toggleSustain();
+      setSustainOn(newState);
+    }
+  }, [isRemoteMode, sustainOn]);
+
+  const handleRecordToggle = useCallback(() => {
+    if (!engineStarted || isRemoteMode) return;
+    recorder.toggle();
+  }, [engineStarted, isRemoteMode]);
+
+  // Space bar for sustain
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat && (engineStarted || isRemoteMode)) {
+        e.preventDefault();
+        if (!sustainOn) {
+          handleSustainToggle();
+        }
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && (engineStarted || isRemoteMode)) {
+        e.preventDefault();
+        if (sustainOn) {
+          handleSustainToggle();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [engineStarted, isRemoteMode, sustainOn, handleSustainToggle]);
+
+  // Patch navigation
+  const filteredPatches = allPatches.filter((p) => selectedPatchCategory === 'ALL' || p.category.toUpperCase() === selectedPatchCategory);
+  const currentPatchIndex = filteredPatches.findIndex((p) => p.id === currentPatch.id);
+
+  const handleNextPatch = useCallback(() => {
+    if ((!engineStarted && !isRemoteMode) || isLoading || filteredPatches.length === 0) return;
+    const nextIdx = currentPatchIndex === -1 ? 0 : (currentPatchIndex + 1) % filteredPatches.length;
+    switchPatch(filteredPatches[nextIdx]);
+  }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
+
+  const handlePrevPatch = useCallback(() => {
+    if ((!engineStarted && !isRemoteMode) || isLoading || filteredPatches.length === 0) return;
+    const prevIdx = currentPatchIndex === -1 ? 0 : (currentPatchIndex - 1 + filteredPatches.length) % filteredPatches.length;
+    switchPatch(filteredPatches[prevIdx]);
+  }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
+
+  return (
+    <div className="synth-chassis">
+      <div className="wood-panel-left" />
+      <div className="wood-panel-right" />
+
+      <div className="synth-content">
+        {/* Remote Surface Banner when in Tablet Mode */}
+        {isRemoteMode && (
+          <RemoteBanner
+            sessionCode={sessionCode}
+            connected={remoteConnectedToHost}
+            onExitRemote={() => {
+              window.location.href = '/';
+            }}
+          />
+        )}
+
+        {/* ═══ Top Control Bar ═══ */}
+        <div className="top-bar">
+          <div className="top-bar-left">
+            <div className="brand-section">
+              <div className="brand-logo-row">
+                <span className="brand-name">SMOTIF</span>
+                <span className="model-badge">XS 1</span>
+              </div>
+              <div className="brand-subtitle">MULTI-TIMBRAL WORKSTATION</div>
+            </div>
+          </div>
+
+          <div className="top-bar-center">
+            <div className="lcd-display">
+              {isLoading ? (
+                <>
+                  <span className="lcd-title">LOADING</span>
+                  <span className="lcd-value">{currentPatch.name}</span>
+                  <div className="lcd-progress-bar">
+                    <div className="lcd-progress-fill" style={{ width: `${loadPercent}%` }} />
+                  </div>
+                  <span className="lcd-hint">{loadPercent}% — Loading samples…</span>
+                </>
+              ) : (
+                <>
+                  <span className="lcd-title">{currentPatch.category.toUpperCase()}</span>
+                  <div className="lcd-patch-nav">
+                    <button className="lcd-nav-btn" onClick={handlePrevPatch} disabled={(!engineStarted && !isRemoteMode) || isLoading}>◀</button>
+                    <span className="lcd-value" style={{ marginTop: 0 }}>{currentPatch.name}</span>
+                    <button className="lcd-nav-btn" onClick={handleNextPatch} disabled={(!engineStarted && !isRemoteMode) || isLoading}>▶</button>
+                  </div>
+                  <span className="lcd-hint">{currentPatch.description}</span>
+                </>
+              )}
+            </div>
+
+            <div className="transpose-controls">
+              <button 
+                className="transpose-btn" 
+                onClick={() => handleTranspose(-1)}
+                disabled={(!engineStarted && !isRemoteMode) || transpose <= -24}
+              >
+                -
+              </button>
+              <div className="transpose-display">
+                <span className="transpose-label">TRANSPOSE</span>
+                <span className="transpose-value">{transpose > 0 ? `+${transpose}` : transpose}</span>
+              </div>
+              <button 
+                className="transpose-btn" 
+                onClick={() => handleTranspose(1)}
+                disabled={(!engineStarted && !isRemoteMode) || transpose >= 24}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="top-bar-right">
+            {engineStarted && !isRemoteMode && (
+              <div className="recorder-section">
+                {isRecording && (
+                  <span className="record-time">
+                    {Math.floor(recordTime / 60).toString().padStart(2, '0')}:
+                    {(recordTime % 60).toString().padStart(2, '0')}
+                  </span>
+                )}
+                <button 
+                  className={`record-btn ${isRecording ? 'recording' : ''}`}
+                  onClick={handleRecordToggle}
+                  title="Record Audio"
+                >
+                  <div className="record-dot" />
+                  {isRecording ? 'STOP' : 'REC'}
+                </button>
+              </div>
+            )}
+
+            {!isRemoteMode && (
+              <div className="midi-status">
+                <div className={`midi-led ${midiConnected ? 'connected' : ''} ${midiActivity ? 'active' : ''}`} />
+                <span className="midi-label">{midiConnected ? midiDevice : 'MIDI'}</span>
+              </div>
+            )}
+
+            {/* Wireless Remote Button on Host */}
+            {!isRemoteMode && (
+              <button
+                className={`remote-pair-btn ${remoteConnectedCount > 0 ? 'active' : ''}`}
+                onClick={handleOpenRemoteModal}
+                title="Wireless Tablet Remote Control"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                  <line x1="12" y1="18" x2="12.01" y2="18" />
+                </svg>
+                <span>REMOTE</span>
+                {remoteConnectedCount > 0 && <span className="remote-badge-count">{remoteConnectedCount}</span>}
+              </button>
+            )}
+
+            {/* Gear Settings Button */}
+            <button
+              className="gear-settings-btn"
+              onClick={() => setIsSettingsOpen(true)}
+              title="MIDI, Latency & System Settings"
+              aria-label="Settings"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+
+            {!engineStarted && !isRemoteMode && (
+              <button className="power-btn" onClick={startEngine}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0" /><line x1="12" y1="2" x2="12" y2="12" />
+                </svg>
+                POWER ON
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ═══ Middle Row: Patches (Left) & Ambient Worship Pads (Right) ═══ */}
+        <div className="middle-dashboard-row">
+          <PatchSelectorBar
+            allPatches={allPatches}
+            currentPatch={currentPatch}
+            selectedCategory={selectedPatchCategory}
+            onSelectCategory={setSelectedPatchCategory}
+            onSelectPatch={switchPatch}
+            onOpenCustomize={() => setIsCustomizeOpen(true)}
+            onResetPatch={resetPatch}
+            onSavePatch={savePatch}
+            onDeletePatch={deleteUserPatch}
+            engineStarted={engineStarted || isRemoteMode}
+            isLoading={isLoading}
+          />
+          <AmbientPadBar
+            engineStarted={engineStarted}
+            isRemoteMode={isRemoteMode}
+            remotePlaying={remotePadPlaying}
+            remoteKey={remotePadKey}
+            remoteVolume={remotePadVolume}
+            onRemotePadClick={(k) =>
+              remoteService.sendToHost({
+                type: 'TRIGGER_PAD',
+                key: k,
+                isToggle: remotePadPlaying && remotePadKey === k,
+              })
+            }
+            onRemoteVolumeChange={(v) => {
+              setRemotePadVolume(v);
+              remoteService.sendToHost({ type: 'SET_PAD_VOL', volume: v });
+            }}
+          />
+        </div>
+
+        {/* ═══ Mixer + Controls ═══ */}
+        <div className="mixer-section">
+          {/* Channel Strips */}
+          <div className="mixer-channels">
+            {layers.map((layer, idx) => (
+              <Fader
+                key={`${currentPatch.id}-${idx}`}
+                value={layer.volume}
+                label={layer.label}
+                color={layer.color}
+                muted={layer.muted}
+                solo={layer.solo}
+                loaded={layer.loaded}
+                reverbSend={layer.reverbSend}
+                onVolumeChange={(v) => {
+                  if (isRemoteMode) {
+                    setLayers((prev) => {
+                      const next = [...prev];
+                      if (next[idx]) next[idx] = { ...next[idx], volume: v };
+                      return next;
+                    });
+                    remoteService.sendToHost({ type: 'SET_LAYER_VOL', layerIndex: idx, volume: v });
+                  } else {
+                    engine.setLayerVolume(idx, v);
+                  }
+                }}
+                onReverbChange={(v) => {
+                  if (isRemoteMode) {
+                    setLayers((prev) => {
+                      const next = [...prev];
+                      if (next[idx]) next[idx] = { ...next[idx], reverbSend: v };
+                      return next;
+                    });
+                    remoteService.sendToHost({ type: 'SET_LAYER_REVERB', layerIndex: idx, reverbSend: v });
+                  } else {
+                    engine.setLayerReverbSend(idx, v);
+                  }
+                }}
+                onMute={() => {
+                  if (isRemoteMode) {
+                    remoteService.sendToHost({ type: 'SET_LAYER_MUTE', layerIndex: idx, muted: !layer.muted });
+                  } else {
+                    engine.toggleMute(idx);
+                  }
+                }}
+                onSolo={() => {
+                  if (isRemoteMode) {
+                    remoteService.sendToHost({ type: 'SET_LAYER_SOLO', layerIndex: idx, solo: !layer.solo });
+                  } else {
+                    engine.toggleSolo(idx);
+                  }
+                }}
+              />
+            ))}
+
+            {/* Quick Add Layer Button */}
+            {(engineStarted || isRemoteMode) && (
+              <div
+                className="add-layer-card"
+                onClick={() => setIsCustomizeOpen(true)}
+                title="Add a new sound or pad layer"
+              >
+                <div className="add-layer-plus">+</div>
+                <div className="add-layer-text">ADD LAYER</div>
+              </div>
+            )}
+          </div>
+
+          {/* Master Section */}
+          <div className="master-section">
+            <div className="master-header">MASTER</div>
+            
+            <VuMeter />
+
+            <div className="master-controls">
+              <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} />
+              <Knob label="REVERB" min={0} max={127} value={reverbMix} onChange={handleReverbMix} />
+              <Knob label="DECAY" min={0} max={127} value={reverbDecay} onChange={handleDecay} />
+            </div>
+
+            {/* Sustain Toggle */}
+            <button
+              className={`sustain-btn ${sustainOn ? 'active' : ''}`}
+              onClick={handleSustainToggle}
+              disabled={!engineStarted && !isRemoteMode}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="14" width="18" height="6" rx="2" />
+                <path d="M12 14V6" />
+                <circle cx="12" cy="5" r="2" />
+              </svg>
+              SUSTAIN
+            </button>
+
+            {/* Layer count indicator */}
+            <div className="layer-indicator">
+              <span className="layer-count">{layers.filter((l) => l.loaded).length}</span>
+              <span className="layer-total">/{layers.length} layers</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══ Keyboard ═══ */}
+        <Keyboard startOctave={2} numOctaves={4} />
+
+        <div className="keyboard-hint">
+          Press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> … to play · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd> for sharps · Hold <kbd>Space</kbd> for sustain · Connect MIDI for full range
+        </div>
+
+        {/* ═══ Customize Modal ═══ */}
+        <CustomizeModal
+          isOpen={isCustomizeOpen}
+          onClose={() => setIsCustomizeOpen(false)}
+          currentPatch={currentPatch}
+          onSaveAsPatch={handleSaveAsPatch}
+        />
+
+        {/* ═══ Settings Modal ═══ */}
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          midiConnected={midiConnected}
+          midiDeviceName={midiDevice}
+        />
+
+        {/* ═══ Remote Controller Pairing Modal ═══ */}
+        <RemoteModal
+          isOpen={isRemoteModalOpen}
+          onClose={() => setIsRemoteModalOpen(false)}
+          sessionCode={sessionCode}
+          connectedCount={remoteConnectedCount}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default App;

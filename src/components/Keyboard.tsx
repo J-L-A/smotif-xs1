@@ -1,0 +1,135 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { engine } from '../audio/engine';
+
+interface KeyboardProps {
+  startOctave?: number;
+  numOctaves?: number;
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+// QWERTY mapping: bottom row = natural notes, top row = sharps
+const QWERTY_MAP: Record<string, number> = {
+  'a': 0, 'w': 1, 's': 2, 'e': 3, 'd': 4,
+  'f': 5, 't': 6, 'g': 7, 'y': 8, 'h': 9, 'u': 10, 'j': 11,
+  'k': 12, 'o': 13, 'l': 14, 'p': 15, ';': 16,
+  "'": 17, ']': 18,
+};
+
+export const Keyboard: React.FC<KeyboardProps> = ({
+  startOctave = 3,
+  numOctaves = 3,
+}) => {
+  const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
+  const activeRef = useRef<Set<number>>(new Set());
+
+  const baseMidi = (startOctave + 1) * 12; // C3 = MIDI 48
+
+  const triggerNote = useCallback((midi: number) => {
+    if (activeRef.current.has(midi)) return;
+    activeRef.current.add(midi);
+    setActiveNotes(new Set(activeRef.current));
+    engine.noteOn(midi, 100);
+  }, []);
+
+  const releaseNoteByMidi = useCallback((midi: number) => {
+    if (!activeRef.current.has(midi)) return;
+    activeRef.current.delete(midi);
+    setActiveNotes(new Set(activeRef.current));
+    engine.noteOff(midi);
+  }, []);
+
+  // Keyboard input
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey) return;
+      const offset = QWERTY_MAP[e.key.toLowerCase()];
+      if (offset !== undefined) {
+        triggerNote(baseMidi + offset);
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const offset = QWERTY_MAP[e.key.toLowerCase()];
+      if (offset !== undefined) {
+        releaseNoteByMidi(baseMidi + offset);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [baseMidi, triggerNote, releaseNoteByMidi]);
+
+  // Build the keyboard
+  const whiteKeys: { midi: number; note: string; octave: number }[] = [];
+  const blackKeys: { midi: number; note: string; octave: number; leftPercent: number }[] = [];
+
+  for (let o = 0; o < numOctaves; o++) {
+    for (let i = 0; i < 12; i++) {
+      const midi = baseMidi + o * 12 + i;
+      const note = NOTE_NAMES[i];
+      const octave = startOctave + o;
+
+      if (note.includes('#')) {
+        // Calculate position relative to preceding white key
+        const whitesBefore = whiteKeys.length;
+        const totalWhites = numOctaves * 7;
+        const leftPercent = ((whitesBefore - 0.35) / totalWhites) * 100;
+        blackKeys.push({ midi, note, octave, leftPercent });
+      } else {
+        whiteKeys.push({ midi, note, octave });
+      }
+    }
+  }
+
+  const totalWhites = whiteKeys.length;
+  const whiteWidthPercent = 100 / totalWhites;
+
+  return (
+    <div className="keyboard-wrapper">
+      <div className="keyboard" style={{ position: 'relative' }}>
+        {/* White keys */}
+        {whiteKeys.map((k, idx) => (
+          <div
+            key={`w-${k.midi}`}
+            className={`key white ${activeNotes.has(k.midi) ? 'active' : ''}`}
+            style={{
+              position: 'absolute',
+              left: `${idx * whiteWidthPercent}%`,
+              width: `${whiteWidthPercent}%`,
+              height: '100%',
+            }}
+            onMouseDown={() => triggerNote(k.midi)}
+            onMouseUp={() => releaseNoteByMidi(k.midi)}
+            onMouseLeave={() => releaseNoteByMidi(k.midi)}
+          >
+            {k.note === 'C' && (
+              <span className="key-label">{k.note}{k.octave}</span>
+            )}
+          </div>
+        ))}
+
+        {/* Black keys */}
+        {blackKeys.map((k) => (
+          <div
+            key={`b-${k.midi}`}
+            className={`key black ${activeNotes.has(k.midi) ? 'active' : ''}`}
+            style={{
+              position: 'absolute',
+              left: `${k.leftPercent}%`,
+              width: `${whiteWidthPercent * 0.6}%`,
+              height: '62%',
+            }}
+            onMouseDown={(e) => { e.stopPropagation(); triggerNote(k.midi); }}
+            onMouseUp={(e) => { e.stopPropagation(); releaseNoteByMidi(k.midi); }}
+            onMouseLeave={() => releaseNoteByMidi(k.midi)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};

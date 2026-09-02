@@ -1,0 +1,18 @@
+{
+  "short_name": "SMOTIF XS1",
+  "name": "SMOTIF XS1 Multi-Timbral Stage Workstation",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#e8e4df",
+  "theme_color": "#f7f5f0",
+  "display": "standalone",
+  "orientation": "landscape",
+  "scope": "/"
+}
