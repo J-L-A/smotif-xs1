@@ -827,6 +827,16 @@ export class SynthEngine {
     return { input, output } as unknown as AudioNode;
   }
 
+  getActiveVoiceCount(): number {
+    let count = 0;
+    for (const notes of this._playingNotes.values()) {
+      count += notes.length;
+    }
+    return count;
+  }
+
+  // ──────────────────────────────────────────────────────────
+  // Instrument Factory
   // ──────────────────────────────────────────────────────────
 
   private createInstrument(type: LayerType, onLoadProgress?: (p: LoadProgress) => void): Smplr {
@@ -835,6 +845,7 @@ export class SynthEngine {
     const opts = {
       destination: this.masterGain,
       storage: this.storage,
+      loadLoopData: true,
       onLoadProgress,
     };
     
@@ -1222,9 +1233,7 @@ export class SynthEngine {
     }
 
     if (triggered.length > 0) {
-      // Merge with any existing triggered notes for this input key (if re-triggered without release)
-      const existing = this._playingNotes.get(note) || [];
-      this._playingNotes.set(note, [...existing, ...triggered]);
+      this._playingNotes.set(note, triggered);
     }
   }
 

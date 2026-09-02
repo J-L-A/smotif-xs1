@@ -27,8 +27,14 @@ export const Fader: React.FC<FaderProps> = ({
   const updateValueFromClientY = useCallback((clientY: number) => {
     if (!trackRef.current) return;
     const rect = trackRef.current.getBoundingClientRect();
-    const y = clientY - rect.top;
-    const ratio = 1 - Math.max(0, Math.min(1, y / rect.height));
+    const trackHeight = rect.height;
+    const thumbHeight = 30;
+    const travel = trackHeight - thumbHeight;
+    if (travel <= 0) return;
+
+    const relativeY = clientY - rect.top;
+    const clampedY = Math.max(thumbHeight / 2, Math.min(trackHeight - thumbHeight / 2, relativeY));
+    const ratio = 1 - (clampedY - thumbHeight / 2) / travel;
     onVolumeChange(Math.round(ratio * 127));
   }, [onVolumeChange]);
 
@@ -67,18 +73,7 @@ export const Fader: React.FC<FaderProps> = ({
         {label}
       </div>
 
-      {/* Level meter */}
-      <div className="fader-meter">
-        <div
-          className="fader-meter-fill"
-          style={{
-            height: `${percentage * 100}%`,
-            background: `linear-gradient(to top, ${color}88, ${color})`,
-          }}
-        />
-      </div>
-
-      {/* Fader Track */}
+      {/* Unified Fader Slot with integrated LED Level Meter & Track */}
       <div
         className="fader-track"
         ref={trackRef}
@@ -88,11 +83,37 @@ export const Fader: React.FC<FaderProps> = ({
         onPointerCancel={handlePointerUp}
         style={{ touchAction: 'none', userSelect: 'none' }}
       >
+        {/* Hardware calibration scale ticks */}
+        <div className="fader-scale-ticks">
+          <span>+6</span>
+          <span>0</span>
+          <span>-6</span>
+          <span>-12</span>
+          <span>-24</span>
+          <span>-∞</span>
+        </div>
+
+        {/* LED Level Meter Bar */}
+        <div className="fader-track-meter">
+          <div
+            className="fader-track-meter-fill"
+            style={{
+              height: `${percentage * 100}%`,
+              background: `linear-gradient(to top, ${color}55 0%, ${color} 100%)`,
+              boxShadow: percentage > 0 ? `0 0 8px ${color}88` : 'none',
+            }}
+          />
+        </div>
+
+        {/* Central Physical Groove */}
         <div className="fader-track-groove" />
+
+        {/* Smooth Bound-Clamped Fader Thumb */}
         <div
           className="fader-thumb"
-          style={{ bottom: `calc(${percentage * 100}% - 14px)` }}
+          style={{ bottom: `calc(${percentage} * (100% - 30px))` }}
         >
+          <div className="fader-thumb-marker" style={{ background: color }} />
           <div className="fader-thumb-grip" />
         </div>
       </div>
