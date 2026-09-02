@@ -640,148 +640,155 @@ function App() {
           </div>
         </div>
 
-        {/* ═══ Middle Row: Patches (Left) & Ambient Worship Pads (Right) ═══ */}
-        <div className="middle-dashboard-row">
-          <PatchSelectorBar
-            allPatches={allPatches}
-            currentPatch={currentPatch}
-            selectedCategory={selectedPatchCategory}
-            onSelectCategory={setSelectedPatchCategory}
-            onSelectPatch={switchPatch}
-            onOpenCustomize={() => setIsCustomizeOpen(true)}
-            onResetPatch={resetPatch}
-            onSavePatch={savePatch}
-            onDeletePatch={deleteUserPatch}
-            engineStarted={engineStarted || isRemoteMode}
-            isLoading={isLoading}
-          />
-          <AmbientPadBar
-            engineStarted={engineStarted}
-            isRemoteMode={isRemoteMode}
-            remotePlaying={remotePadPlaying}
-            remoteKey={remotePadKey}
-            remoteVolume={remotePadVolume}
-            onRemotePadClick={(k) =>
-              remoteService.sendToHost({
-                type: 'TRIGGER_PAD',
-                key: k,
-                isToggle: remotePadPlaying && remotePadKey === k,
-              })
-            }
-            onRemoteVolumeChange={(v) => {
-              setRemotePadVolume(v);
-              remoteService.sendToHost({ type: 'SET_PAD_VOL', volume: v });
-            }}
-          />
-        </div>
+        {/* ═══ Workstation Body (Blurred when Engine is Powered Off) ═══ */}
+        <div 
+          className={`workstation-body ${!engineStarted && !isRemoteMode ? 'standby-blurred' : ''}`}
+          onClick={!engineStarted && !isRemoteMode ? startEngine : undefined}
+          title={!engineStarted && !isRemoteMode ? 'Click POWER ON or click here to start audio engine' : undefined}
+        >
+          {/* Middle Row: Patches (Left) & Ambient Worship Pads (Right) */}
+          <div className="middle-dashboard-row">
+            <PatchSelectorBar
+              allPatches={allPatches}
+              currentPatch={currentPatch}
+              selectedCategory={selectedPatchCategory}
+              onSelectCategory={setSelectedPatchCategory}
+              onSelectPatch={switchPatch}
+              onOpenCustomize={() => setIsCustomizeOpen(true)}
+              onResetPatch={resetPatch}
+              onSavePatch={savePatch}
+              onDeletePatch={deleteUserPatch}
+              engineStarted={engineStarted || isRemoteMode}
+              isLoading={isLoading}
+            />
+            <AmbientPadBar
+              engineStarted={engineStarted}
+              isRemoteMode={isRemoteMode}
+              remotePlaying={remotePadPlaying}
+              remoteKey={remotePadKey}
+              remoteVolume={remotePadVolume}
+              onRemotePadClick={(k) =>
+                remoteService.sendToHost({
+                  type: 'TRIGGER_PAD',
+                  key: k,
+                  isToggle: remotePadPlaying && remotePadKey === k,
+                })
+              }
+              onRemoteVolumeChange={(v) => {
+                setRemotePadVolume(v);
+                remoteService.sendToHost({ type: 'SET_PAD_VOL', volume: v });
+              }}
+            />
+          </div>
 
-        {/* ═══ Mixer + Controls ═══ */}
-        <div className="mixer-section">
-          {/* Channel Strips */}
-          <div className="mixer-channels">
-            {layers.map((layer, idx) => (
-              <Fader
-                key={`${currentPatch.id}-${idx}`}
-                value={layer.volume}
-                label={layer.label}
-                color={layer.color}
-                muted={layer.muted}
-                solo={layer.solo}
-                loaded={layer.loaded}
-                reverbSend={layer.reverbSend}
-                onVolumeChange={(v) => {
-                  if (isRemoteMode) {
-                    setLayers((prev) => {
-                      const next = [...prev];
-                      if (next[idx]) next[idx] = { ...next[idx], volume: v };
-                      return next;
-                    });
-                    remoteService.sendToHost({ type: 'SET_LAYER_VOL', layerIndex: idx, volume: v });
-                  } else {
-                    engine.setLayerVolume(idx, v);
-                  }
-                }}
-                onReverbChange={(v) => {
-                  if (isRemoteMode) {
-                    setLayers((prev) => {
-                      const next = [...prev];
-                      if (next[idx]) next[idx] = { ...next[idx], reverbSend: v };
-                      return next;
-                    });
-                    remoteService.sendToHost({ type: 'SET_LAYER_REVERB', layerIndex: idx, reverbSend: v });
-                  } else {
-                    engine.setLayerReverbSend(idx, v);
-                  }
-                }}
-                onMute={() => {
-                  if (isRemoteMode) {
-                    remoteService.sendToHost({ type: 'SET_LAYER_MUTE', layerIndex: idx, muted: !layer.muted });
-                  } else {
-                    engine.toggleMute(idx);
-                  }
-                }}
-                onSolo={() => {
-                  if (isRemoteMode) {
-                    remoteService.sendToHost({ type: 'SET_LAYER_SOLO', layerIndex: idx, solo: !layer.solo });
-                  } else {
-                    engine.toggleSolo(idx);
-                  }
-                }}
-              />
-            ))}
+          {/* ═══ Mixer + Controls ═══ */}
+          <div className="mixer-section">
+            {/* Channel Strips */}
+            <div className="mixer-channels">
+              {layers.map((layer, idx) => (
+                <Fader
+                  key={`${currentPatch.id}-${idx}`}
+                  value={layer.volume}
+                  label={layer.label}
+                  color={layer.color}
+                  muted={layer.muted}
+                  solo={layer.solo}
+                  loaded={layer.loaded}
+                  reverbSend={layer.reverbSend}
+                  onVolumeChange={(v) => {
+                    if (isRemoteMode) {
+                      setLayers((prev) => {
+                        const next = [...prev];
+                        if (next[idx]) next[idx] = { ...next[idx], volume: v };
+                        return next;
+                      });
+                      remoteService.sendToHost({ type: 'SET_LAYER_VOL', layerIndex: idx, volume: v });
+                    } else {
+                      engine.setLayerVolume(idx, v);
+                    }
+                  }}
+                  onReverbChange={(v) => {
+                    if (isRemoteMode) {
+                      setLayers((prev) => {
+                        const next = [...prev];
+                        if (next[idx]) next[idx] = { ...next[idx], reverbSend: v };
+                        return next;
+                      });
+                      remoteService.sendToHost({ type: 'SET_LAYER_REVERB', layerIndex: idx, reverbSend: v });
+                    } else {
+                      engine.setLayerReverbSend(idx, v);
+                    }
+                  }}
+                  onMute={() => {
+                    if (isRemoteMode) {
+                      remoteService.sendToHost({ type: 'SET_LAYER_MUTE', layerIndex: idx, muted: !layer.muted });
+                    } else {
+                      engine.toggleMute(idx);
+                    }
+                  }}
+                  onSolo={() => {
+                    if (isRemoteMode) {
+                      remoteService.sendToHost({ type: 'SET_LAYER_SOLO', layerIndex: idx, solo: !layer.solo });
+                    } else {
+                      engine.toggleSolo(idx);
+                    }
+                  }}
+                />
+              ))}
 
-            {/* Quick Add Layer Button */}
-            {(engineStarted || isRemoteMode) && (
-              <div
-                className="add-layer-card"
-                onClick={() => setIsCustomizeOpen(true)}
-                title="Add a new sound or pad layer"
-              >
-                <div className="add-layer-plus">+</div>
-                <div className="add-layer-text">ADD LAYER</div>
+              {/* Quick Add Layer Button */}
+              {(engineStarted || isRemoteMode) && (
+                <div
+                  className="add-layer-card"
+                  onClick={() => setIsCustomizeOpen(true)}
+                  title="Add a new sound or pad layer"
+                >
+                  <div className="add-layer-plus">+</div>
+                  <div className="add-layer-text">ADD LAYER</div>
+                </div>
+              )}
+            </div>
+
+            {/* Master Section */}
+            <div className="master-section">
+              <div className="master-header">MASTER</div>
+              
+              <VuMeter />
+
+              <div className="master-controls">
+                <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} />
+                <Knob label="REVERB" min={0} max={127} value={reverbMix} onChange={handleReverbMix} />
+                <Knob label="DECAY" min={0} max={127} value={reverbDecay} onChange={handleDecay} />
               </div>
-            )}
-          </div>
 
-          {/* Master Section */}
-          <div className="master-section">
-            <div className="master-header">MASTER</div>
-            
-            <VuMeter />
+              {/* Sustain Toggle */}
+              <button
+                className={`sustain-btn ${sustainOn ? 'active' : ''}`}
+                onClick={handleSustainToggle}
+                disabled={!engineStarted && !isRemoteMode}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="14" width="18" height="6" rx="2" />
+                  <path d="M12 14V6" />
+                  <circle cx="12" cy="5" r="2" />
+                </svg>
+                SUSTAIN
+              </button>
 
-            <div className="master-controls">
-              <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} />
-              <Knob label="REVERB" min={0} max={127} value={reverbMix} onChange={handleReverbMix} />
-              <Knob label="DECAY" min={0} max={127} value={reverbDecay} onChange={handleDecay} />
-            </div>
-
-            {/* Sustain Toggle */}
-            <button
-              className={`sustain-btn ${sustainOn ? 'active' : ''}`}
-              onClick={handleSustainToggle}
-              disabled={!engineStarted && !isRemoteMode}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="14" width="18" height="6" rx="2" />
-                <path d="M12 14V6" />
-                <circle cx="12" cy="5" r="2" />
-              </svg>
-              SUSTAIN
-            </button>
-
-            {/* Layer count indicator */}
-            <div className="layer-indicator">
-              <span className="layer-count">{layers.filter((l) => l.loaded).length}</span>
-              <span className="layer-total">/{layers.length} layers</span>
+              {/* Layer count indicator */}
+              <div className="layer-indicator">
+                <span className="layer-count">{layers.filter((l) => l.loaded).length}</span>
+                <span className="layer-total">/{layers.length} layers</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* ═══ Keyboard ═══ */}
-        <Keyboard startOctave={2} numOctaves={4} />
+          {/* ═══ Keyboard ═══ */}
+          <Keyboard startOctave={2} numOctaves={4} />
 
-        <div className="keyboard-hint">
-          Press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> … to play · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd> for sharps · Hold <kbd>Space</kbd> for sustain · Connect MIDI for full range
+          <div className="keyboard-hint">
+            Press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> … to play · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd> for sharps · Hold <kbd>Space</kbd> for sustain · Connect MIDI for full range
+          </div>
         </div>
 
         {/* ═══ Customize Modal ═══ */}
