@@ -241,6 +241,18 @@ function App() {
     }
   }, [isRemoteMode, sessionParam]);
 
+  // Lock viewport on tablet remote mode to prevent rubber-banding and scrolling
+  useEffect(() => {
+    if (isRemoteMode) {
+      document.body.style.overflow = 'hidden';
+      document.body.style.overscrollBehavior = 'none';
+      document.body.style.touchAction = 'none';
+      document.documentElement.style.overflow = 'hidden';
+      document.documentElement.style.overscrollBehavior = 'none';
+      document.documentElement.style.touchAction = 'none';
+    }
+  }, [isRemoteMode]);
+
   // Host auto-broadcasts state changes to connected tablets
   useEffect(() => {
     if (!isRemoteMode && remoteConnectedCount > 0) {
