@@ -32,36 +32,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
+    const prompt = (window as any).__deferredPrompt;
+    if (prompt) {
+      setInstallPrompt(prompt);
+    }
+
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
     setIsStandalone(standalone);
 
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e);
+    const handleInstallable = () => {
+      setInstallPrompt((window as any).__deferredPrompt);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('pwa-installable', handleInstallable);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('pwa-installable', handleInstallable);
     };
-  }, []);
+  }, [isOpen]);
 
   const handleInstallApp = async () => {
-    if (installPrompt) {
-      installPrompt.prompt();
-      const { outcome } = await installPrompt.userChoice;
-      if (outcome === 'accepted') {
+    const activePrompt = installPrompt || (window as any).__deferredPrompt;
+    if (activePrompt) {
+      activePrompt.prompt();
+      const choice = await activePrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
         setInstallMessage('Installation accepted! SMOTIF XS1 is now installed.');
+        (window as any).__deferredPrompt = null;
         setInstallPrompt(null);
       }
     } else {
       const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
       if (isIos) {
-        setInstallMessage("To install on iPad/iPhone: Tap Safari's Share button (square with arrow up) and select 'Add to Home Screen'.");
+        setInstallMessage("To install on iPad/iPhone: Tap Safari's Share button (square icon with arrow up at the top or bottom of the screen) and select 'Add to Home Screen'.");
       } else if (isStandalone) {
-        setInstallMessage('SMOTIF XS1 is already installed and running as a standalone workstation.');
+        setInstallMessage('SMOTIF XS1 is already installed and running as a standalone app.');
       } else {
-        setInstallMessage("To install: Click the Install icon in your browser's address bar or menu, and select 'Install SMOTIF XS1'.");
+        setInstallMessage("To install on Desktop Chrome/Edge: Look for the Install icon (computer with down arrow) inside the right side of the address bar at the top, or click the browser's 3 dots menu > 'Install SMOTIF XS1'.");
       }
     }
   };

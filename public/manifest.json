@@ -1,18 +1,38 @@
 {
+  "id": "/?source=pwa",
   "short_name": "SMOTIF XS1",
   "name": "SMOTIF XS1 Multi-Timbral Stage Workstation",
+  "description": "Multi-Timbral Stage Workstation & Ambient Worship Synthesizer with zero-latency WebAudio engine and wireless remote control.",
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
     {
       "src": "/favicon.svg",
       "type": "image/svg+xml",
-      "sizes": "192x192 512x512",
-      "purpose": "any maskable"
+      "sizes": "any"
     }
   ],
   "start_url": "/",
-  "background_color": "#e8e4df",
+  "background_color": "#181818",
   "theme_color": "#f7f5f0",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
+  "categories": ["music", "audio", "utilities"],
   "scope": "/"
 }

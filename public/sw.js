@@ -1,9 +1,12 @@
-const CACHE_NAME = 'smotif-xs1-v1.0.0';
+const CACHE_NAME = 'smotif-xs1-v1.0.1';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
   '/icons.svg'
 ];
 
