@@ -1555,11 +1555,21 @@ export class SynthEngine {
     this.notifyLayersChanged();
   }
 
+  private _muteAllSynthLayers = false;
+
+  setMuteAllSynthLayers(mute: boolean) {
+    this._muteAllSynthLayers = mute;
+  }
+
   // ─── Note Events ─────────────────────────────────────────
 
   noteOn(note: number, velocity: number = 100) {
     // If Edirol Orchestral Rack expansion is active, trigger it in parallel (0 overhead when off)
     edirolRack.noteOn(note, velocity);
+
+    if (this._muteAllSynthLayers) {
+      return;
+    }
 
     const hasSolo = this._layers.some((l) => l.solo);
     const triggered: number[] = [];
