@@ -249,8 +249,10 @@ function App() {
   }, [isRemoteMode, remoteConnectedCount, broadcastState]);
 
   // Auto-initialize Host listener on mount so host is always listening and ready for remotes
+  const hostInitRef = useRef(false);
   useEffect(() => {
-    if (!isRemoteMode) {
+    if (!isRemoteMode && !hostInitRef.current) {
+      hostInitRef.current = true;
       remoteService.initHost(
         (msg) => handleRemoteActionRef.current(msg),
         (_connected, count) => {
@@ -261,6 +263,7 @@ function App() {
         setSessionCode(code);
       }).catch((err) => {
         console.warn('Host init error:', err);
+        hostInitRef.current = false;
       });
     }
   }, [isRemoteMode]);

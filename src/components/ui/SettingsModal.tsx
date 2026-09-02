@@ -319,7 +319,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="hero-brand-name">SMOTIF</span>
                     <span className="hero-model-name">XS 1</span>
                   </div>
-                  <span className="about-version-badge">v1.2.0 STAGE PRO</span>
+                  <span className="about-version-badge">v1.0.0</span>
                 </div>
                 <div className="about-hero-subtitle">
                   Multi-Timbral Stage Workstation &amp; Ambient Worship Synthesizer

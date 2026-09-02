@@ -159,6 +159,19 @@ export class RemoteService {
     this.onStateSyncCallback = onStateSync;
 
     return new Promise((resolve, reject) => {
+      let settled = false;
+      
+      // 10-second timeout: if the data channel doesn't open, give up
+      const timeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          console.warn('Remote connection timed out after 10s');
+          if (onConnectionChange) onConnectionChange(false);
+          this.disconnect();
+          reject(new Error('Connection timed out'));
+        }
+      }, 10_000);
+
       try {
         if (this.peer) {
           this.peer.destroy();
@@ -175,6 +188,9 @@ export class RemoteService {
           });
 
           const handleRemoteOpen = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
             this.connections = [conn];
             if (onConnectionChange) onConnectionChange(true);
             // Request latest full state immediately from host
@@ -214,10 +230,18 @@ export class RemoteService {
 
         this.peer.on('error', (err) => {
           console.warn('PeerJS Remote error:', err);
-          if (onConnectionChange) onConnectionChange(false);
-          reject(err);
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            if (onConnectionChange) onConnectionChange(false);
+            reject(err);
+          }
         });
       } catch (err) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+        }
         reject(err);
       }
     });

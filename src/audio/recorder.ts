@@ -108,7 +108,7 @@ export class AudioRecorder {
     const dateStr = now.toISOString().split('T')[0];
     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
     const ext = blob.type.split('/')[1]?.split(';')[0] || 'webm';
-    a.download = `MOTIF_XS8_Recording_${dateStr}_${timeStr}.${ext}`;
+    a.download = `SMOTIF_XS1_Recording_${dateStr}_${timeStr}.${ext}`;
     
     a.click();
     
