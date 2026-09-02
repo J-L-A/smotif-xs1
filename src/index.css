@@ -3298,26 +3298,361 @@ body {
   display: none;
 }
 
-/* ─── Remote Controller: Small Phone Screens (under 600px width) ─── */
+/* ═══════════════════════════════════════════
+   MOBILE OCTAVE BAR
+   ═══════════════════════════════════════════ */
 
-@media (max-width: 600px) {
-  .synth-chassis.remote-touch-mode .middle-dashboard-row {
-    grid-template-columns: 1fr;
+.mobile-octave-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+
+.mobile-oct-btn {
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  background: #ffffff;
+  border: 1px solid #d0cbc3;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #333;
+  transition: all 0.1s;
+}
+
+.mobile-oct-btn:hover:not(:disabled) {
+  background: #f0f0f0;
+  border-color: #00acc1;
+  color: #00838f;
+}
+
+.mobile-oct-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mobile-oct-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  color: #555;
+  letter-spacing: 0.8px;
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE DESIGN SYSTEM
+   ═══════════════════════════════════════════ */
+
+/* Laptops & Tablets Landscape (<= 1200px) */
+@media (max-width: 1200px) {
+  .synth-chassis {
+    max-width: 100vw;
+    border-radius: 0;
   }
 
-  .synth-chassis.remote-touch-mode .ambient-pad-module-panel {
-    display: none;
+  .wood-panel-left,
+  .wood-panel-right {
+    width: 14px;
   }
 
-  .synth-chassis.remote-touch-mode .top-bar-left {
-    display: none;
+  .middle-dashboard-row {
+    gap: 8px;
   }
 
-  .synth-chassis.remote-touch-mode .master-section {
-    min-width: 100px;
+  .fader-track {
+    width: 52px;
+    height: 175px;
   }
 
-  .synth-chassis.remote-touch-mode .master-controls {
-    flex-direction: column;
+  .fader-thumb {
+    width: 40px;
   }
 }
+
+/* Tablets Portrait & Medium Screens (<= 992px) */
+@media (max-width: 992px) {
+  .wood-panel-left,
+  .wood-panel-right {
+    display: none;
+  }
+
+  .synth-content {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .top-bar {
+    gap: 8px;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .brand-name {
+    font-size: 18px;
+  }
+
+  .lcd-display {
+    min-width: 220px;
+    padding: 8px 16px;
+  }
+
+  .lcd-value {
+    font-size: 16px;
+  }
+
+  .middle-dashboard-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .patch-module-panel,
+  .ambient-pad-module-panel {
+    padding: 8px 10px;
+  }
+
+  .preset-scroll-area {
+    max-height: 80px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .mixer-channels {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+  }
+
+  .fader-strip {
+    min-width: 75px;
+  }
+
+  .fader-track {
+    height: 155px;
+    width: 48px;
+  }
+
+  .master-section {
+    min-width: 135px;
+    padding: 8px 10px;
+  }
+}
+
+/* Small Tablets & Large Phones (<= 768px) */
+@media (max-width: 768px) {
+  body {
+    padding: 0;
+  }
+
+  .synth-chassis {
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+  }
+
+  .top-bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+
+  .top-bar-left {
+    order: 1;
+  }
+
+  .top-bar-right {
+    order: 2;
+    gap: 6px;
+  }
+
+  .top-bar-center {
+    order: 3;
+    width: 100%;
+    flex: none;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .lcd-display {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 12px;
+  }
+
+  .transpose-controls {
+    transform: scale(0.9);
+    transform-origin: right center;
+  }
+
+  .preset-scroll-area {
+    max-height: 48px;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .preset-card {
+    min-width: 110px;
+  }
+
+  .pad-grid {
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 4px;
+  }
+
+  .arturia-pad {
+    height: 28px;
+  }
+
+  .arturia-pad-label {
+    font-size: 9px;
+  }
+
+  .mixer-section {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mixer-channels {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .fader-strip {
+    flex: 1;
+    min-width: 70px;
+    max-width: 110px;
+  }
+
+  .master-section {
+    width: 100%;
+    min-width: unset;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 1px solid rgba(0,0,0,0.06);
+    border-top: 2px solid var(--accent-cyan);
+    padding: 8px 12px;
+  }
+
+  .master-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 2px;
+  }
+
+  .led-meter {
+    flex: 1;
+    min-width: 70px;
+    max-width: 90px;
+  }
+
+  .led-meter-bg {
+    height: 60px;
+  }
+
+  .master-controls {
+    flex: 2;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 6px;
+  }
+
+  .sustain-btn {
+    width: auto;
+    padding: 6px 14px;
+  }
+
+  .layer-indicator {
+    display: none;
+  }
+
+  .keyboard-wrapper {
+    margin-top: 4px;
+  }
+
+  .keyboard {
+    height: 125px;
+  }
+
+  .keyboard-hint {
+    font-size: 9.5px;
+    padding: 4px 0;
+  }
+
+  .keyboard-hint kbd {
+    display: none;
+  }
+}
+
+/* Compact Mobile Phones (<= 480px) */
+@media (max-width: 480px) {
+  .synth-content {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+
+  .brand-name {
+    font-size: 15px;
+  }
+
+  .model-badge {
+    font-size: 8px;
+    padding: 1px 4px;
+  }
+
+  .power-btn {
+    font-size: 9.5px;
+    padding: 5px 8px;
+  }
+
+  .record-btn,
+  .remote-pair-btn,
+  .gear-settings-btn {
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+
+  .lcd-title {
+    font-size: 7.5px;
+  }
+
+  .lcd-value {
+    font-size: 13px;
+  }
+
+  .lcd-cpu-text {
+    font-size: 7px;
+  }
+
+  .fader-track {
+    width: 42px;
+    height: 135px;
+  }
+
+  .fader-thumb {
+    width: 36px;
+    height: 26px;
+  }
+
+  .fader-scale-ticks {
+    display: none;
+  }
+
+  .keyboard {
+    height: 110px;
+  }
+}
+

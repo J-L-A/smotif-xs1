@@ -18,14 +18,39 @@ const QWERTY_MAP: Record<string, number> = {
 
 export const Keyboard: React.FC<KeyboardProps> = ({
   startOctave = 3,
-  numOctaves = 3,
+  numOctaves = 4,
 }) => {
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
   const activeRef = useRef<Set<number>>(new Set());
   const pointerMap = useRef<Map<number, number>>(new Map());
   const keyboardContainerRef = useRef<HTMLDivElement>(null);
 
-  const baseMidi = (startOctave + 1) * 12; // C3 = MIDI 48
+  const [octaveShift, setOctaveShift] = useState(0);
+  const [responsiveOctaves, setResponsiveOctaves] = useState(() => {
+    if (typeof window !== 'undefined') {
+      if (window.innerWidth < 640) return 2;
+      if (window.innerWidth < 1024) return 3;
+    }
+    return numOctaves;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640) {
+        setResponsiveOctaves(2);
+      } else if (window.innerWidth < 1024) {
+        setResponsiveOctaves(3);
+      } else {
+        setResponsiveOctaves(numOctaves);
+      }
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [numOctaves]);
+
+  const effectiveStartOctave = Math.max(1, Math.min(6, startOctave + octaveShift));
+  const baseMidi = (effectiveStartOctave + 1) * 12; // C3 = MIDI 48
 
   const triggerNote = useCallback((midi: number) => {
     if (activeRef.current.has(midi)) return;
@@ -113,15 +138,15 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   const whiteKeys: { midi: number; note: string; octave: number }[] = [];
   const blackKeys: { midi: number; note: string; octave: number; leftPercent: number }[] = [];
 
-  for (let o = 0; o < numOctaves; o++) {
+  for (let o = 0; o < responsiveOctaves; o++) {
     for (let i = 0; i < 12; i++) {
       const midi = baseMidi + o * 12 + i;
       const note = NOTE_NAMES[i];
-      const octave = startOctave + o;
+      const octave = effectiveStartOctave + o;
 
       if (note.includes('#')) {
         const whitesBefore = whiteKeys.length;
-        const totalWhites = numOctaves * 7;
+        const totalWhites = responsiveOctaves * 7;
         const leftPercent = ((whitesBefore - 0.35) / totalWhites) * 100;
         blackKeys.push({ midi, note, octave, leftPercent });
       } else {
@@ -138,6 +163,29 @@ export const Keyboard: React.FC<KeyboardProps> = ({
       className="keyboard-wrapper"
       style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
+      {/* Mobile Octave Switcher (shown when keyboard is compact) */}
+      {responsiveOctaves < 4 && (
+        <div className="mobile-octave-bar">
+          <button
+            className="mobile-oct-btn"
+            onClick={() => setOctaveShift((prev) => Math.max(-2, prev - 1))}
+            disabled={effectiveStartOctave <= 1}
+            title="Lower Octave"
+          >
+            ◀ OCT -
+          </button>
+          <span className="mobile-oct-label">C{effectiveStartOctave} – C{effectiveStartOctave + responsiveOctaves}</span>
+          <button
+            className="mobile-oct-btn"
+            onClick={() => setOctaveShift((prev) => Math.min(3, prev + 1))}
+            disabled={effectiveStartOctave >= 6}
+            title="Higher Octave"
+          >
+            OCT + ▶
+          </button>
+        </div>
+      )}
+
       <div
         className="keyboard"
         ref={keyboardContainerRef}
