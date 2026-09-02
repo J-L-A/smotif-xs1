@@ -3228,65 +3228,82 @@ body {
   font-weight: 800;
 }
 
-/* Master Section - Ergonomic Horizontal Knobs Layout */
+/* Master Section - Maximized Hardware Console Layout */
 .synth-chassis.remote-touch-mode .master-section {
-  min-width: 140px;
-  max-width: 170px;
-  padding: 6px 8px;
+  min-width: 170px;
+  max-width: 220px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   background: #f4f0e8;
   border: 1px solid #dcd7ce;
-  border-radius: 6px;
-  border-left: 2px solid var(--accent-cyan);
-  gap: 4px;
+  border-radius: 8px;
+  border-left: 3px solid var(--accent-cyan);
+  gap: 10px;
 }
 
 .synth-chassis.remote-touch-mode .master-header {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--text-primary);
 }
 
 .synth-chassis.remote-touch-mode .led-meter {
   display: flex !important;
   width: 100%;
-  gap: 4px;
+  flex: 1;
+  min-height: 120px;
+  max-height: 200px;
+  gap: 8px;
+  padding: 0 4px;
 }
 
 .synth-chassis.remote-touch-mode .led-meter-bg {
-  height: 50px;
+  flex: 1;
+  height: 100%;
+  min-height: 120px;
+  border-radius: 4px;
+}
+
+.synth-chassis.remote-touch-mode .led-meter-labels {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 4px 0;
 }
 
 .synth-chassis.remote-touch-mode .master-controls {
   width: 100%;
   display: flex;
-  flex-direction: row;
-  justify-content: space-around;
+  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 10px;
 }
 
 .synth-chassis.remote-touch-mode .knob {
-  width: 32px;
-  height: 32px;
+  width: 46px;
+  height: 46px;
 }
 
 .synth-chassis.remote-touch-mode .knob-label {
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 800;
+  letter-spacing: 0.8px;
 }
 
 .synth-chassis.remote-touch-mode .sustain-btn {
   width: 100%;
-  padding: 5px 8px;
-  font-size: 8.5px;
-  font-weight: 800;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  border-radius: 6px;
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 6px;
 }
 
 .synth-chassis.remote-touch-mode .layer-indicator {
