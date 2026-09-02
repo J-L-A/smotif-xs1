@@ -661,6 +661,68 @@ export const MULTI_PATCHES: MultiPatch[] = [
       { type: 'electric-piano-wurlitzer', label: 'WARM WURLY', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
     ],
   },
+
+  // ─── CLASSIC REGGAETON & URBANO STYLES ───
+  {
+    id: 'reggaeton-gasolina-lead',
+    name: 'Luny Tunes Gasolina Synth',
+    category: 'Reggaeton',
+    description: 'Iconic 2000s reggaeton portamento saw lead stacked with Latin nylon guitar and pizz stabs',
+    layers: [
+      { type: 'synth-lead', label: 'LUNY LEAD', color: '#ff3d00', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'nylon-guitar', label: 'NYLON GT', color: '#ffd600', defaultVolume: 85, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.2 },
+      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2 },
+      { type: 'synth-brass', label: 'SUB BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0 },
+    ],
+  },
+  {
+    id: 'reggaeton-tainy-mood-piano',
+    name: 'Tainy 808 Mood Piano',
+    category: 'Reggaeton',
+    description: 'Moody Bad Bunny & Tainy dark felt concert grand with FM bell harmonics and sub atmosphere',
+    layers: [
+      { type: 'splendid-grand-piano', label: 'MOOD GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
+      { type: 'dx7-fm', label: 'BELL TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.6, octaveShift: 1, pan: 0.2 },
+      { type: 'pad-sweep', label: 'URBAN SWEEP', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2 },
+      { type: 'pad-warm', label: 'SUB PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+    ],
+  },
+  {
+    id: 'reggaeton-perreo-strings',
+    name: 'Perreo 2000s Staccato Strings',
+    category: 'Reggaeton',
+    description: 'The unmistakable rhythmic staccato string stabs from 2000s perreo club hits',
+    layers: [
+      { type: 'pizzicato-strings', label: 'PERREO PIZZ', color: '#ffd600', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'OCT STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.5, octaveShift: 1, pan: -0.15 },
+      { type: 'brass-section', label: 'HORN STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15 },
+      { type: 'synth-brass', label: 'SUB PUNCH', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0 },
+    ],
+  },
+  {
+    id: 'reggaeton-urbano-flute',
+    name: 'Urbano Trap Flute & Vibes',
+    category: 'Reggaeton',
+    description: 'Tropical Latin urban flute layered with warm vibraphone and airy choir halo',
+    layers: [
+      { type: 'mellotron-flute', label: 'URBANO FLT', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2 },
+      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+    ],
+  },
+  {
+    id: 'reggaeton-latin-guitar',
+    name: 'Latin Acoustic Pluck Stacker',
+    category: 'Reggaeton',
+    description: 'Rich Latin classical nylon guitar layered with steel acoustic chords and CP80 bite',
+    layers: [
+      { type: 'nylon-guitar', label: 'LATIN NYLON', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.15 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL STRUM', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2 },
+      { type: 'electric-piano-cp80', label: 'CP80 TONE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
+      { type: 'pad-lush', label: 'WARM AIR', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+    ],
+  },
 ];
 
 // ─── Engine ───────────────────────────────────────────────────

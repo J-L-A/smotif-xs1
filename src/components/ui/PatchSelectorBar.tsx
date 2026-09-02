@@ -17,6 +17,7 @@ interface PatchSelectorBarProps {
 
 const CATEGORIES = [
   { id: 'ALL', label: 'ALL' },
+  { id: 'REGGAETON', label: 'REGGAETON' },
   { id: 'KORG', label: 'KORG' },
   { id: 'NEXUS', label: 'NEXUS' },
   { id: 'PIANO', label: 'PIANO' },

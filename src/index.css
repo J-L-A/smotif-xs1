@@ -196,10 +196,10 @@ body {
    ═══════════════════════════════════════════ */
 
 .lcd-display {
-  background: var(--lcd-bg);
+  background: #000a12;
   color: var(--lcd-text);
   font-family: 'JetBrains Mono', monospace;
-  padding: 10px 28px;
+  padding: 8px 14px;
   border-radius: 6px;
   border: 2px solid #111;
   box-shadow:
@@ -207,8 +207,12 @@ body {
     0 1px 0 rgba(255,255,255,0.3);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   align-items: center;
-  min-width: 280px;
+  min-width: 320px;
+  max-width: 400px;
+  height: 84px;
+  box-sizing: border-box;
   position: relative;
   overflow: hidden;
 }
@@ -227,8 +231,8 @@ body {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  margin-bottom: 3px;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .lcd-header-left {
@@ -241,11 +245,12 @@ body {
 
 .lcd-title {
   text-align: center;
-  font-size: 9px;
+  font-size: 8.5px;
   color: var(--lcd-dim);
   letter-spacing: 1.5px;
   text-transform: uppercase;
   white-space: nowrap;
+  font-weight: 700;
 }
 
 .lcd-status-badge {
@@ -276,18 +281,27 @@ body {
   letter-spacing: 0.5px;
 }
 
-.lcd-value {
-  font-size: 18px;
-  font-weight: 500;
-  text-shadow: 0 0 12px rgba(0, 229, 255, 0.5);
-  margin-top: 2px;
-}
-
 .lcd-patch-nav {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 2px;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.lcd-value {
+  flex: 1;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--lcd-text);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
 }
 
 .lcd-nav-btn {
@@ -295,14 +309,15 @@ body {
   border: 1px solid var(--lcd-dim);
   color: var(--lcd-text);
   border-radius: 4px;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 9.5px;
   transition: all 0.1s;
+  flex-shrink: 0;
 }
 
 .lcd-nav-btn:hover:not(:disabled) {
@@ -321,10 +336,15 @@ body {
 }
 
 .lcd-hint {
-  font-size: 9px;
+  width: 100%;
+  font-size: 8px;
   color: var(--lcd-dim);
-  margin-top: 4px;
+  margin: 0;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.85;
 }
 
 .lcd-progress-bar {
@@ -352,9 +372,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: 24px;
+  margin-left: 12px;
   background: #fdfdfd;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid var(--panel-border);
   box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
