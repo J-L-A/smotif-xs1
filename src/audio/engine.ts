@@ -10,6 +10,7 @@ import {
 } from 'smplr';
 import { recorder } from './recorder';
 import { droneEngine } from './drone';
+import { edirolRack } from './edirol';
 
 // ─── Layer Types ──────────────────────────────────────────────
 
@@ -756,6 +757,8 @@ export class SynthEngine {
   get decay() { return this._decay; }
   get sustain() { return this._sustain; }
   get transpose() { return this._globalTranspose; }
+  get audioContext() { return this.ctx; }
+  get masterGainNode() { return this.masterGain; }
 
   setOnLoadProgress(cb: (layerIdx: number, progress: LoadProgress) => void) {
     this.onLoadProgressCb = cb;
@@ -1555,6 +1558,9 @@ export class SynthEngine {
   // ─── Note Events ─────────────────────────────────────────
 
   noteOn(note: number, velocity: number = 100) {
+    // If Edirol Orchestral Rack expansion is active, trigger it in parallel (0 overhead when off)
+    edirolRack.noteOn(note, velocity);
+
     const hasSolo = this._layers.some((l) => l.solo);
     const triggered: number[] = [];
     
@@ -1586,6 +1592,8 @@ export class SynthEngine {
   }
 
   noteOff(note: number) {
+    edirolRack.noteOff(note);
+
     if (this._sustain) {
       // Defer the release until sustain pedal is lifted
       if (this._playingNotes.has(note)) {

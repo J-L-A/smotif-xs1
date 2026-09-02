@@ -13,7 +13,9 @@ import { RemoteBanner } from './components/ui/RemoteBanner';
 import { AmbientPadBar } from './components/ui/AmbientPadBar';
 import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
 import { ArpModal } from './components/ui/ArpModal';
+import { EdirolRack } from './components/ui/EdirolRack';
 import { arpeggiator } from './audio/arpeggiator';
+import { edirolRack } from './audio/edirol';
 import { recorder } from './audio/recorder';
 import { remoteService, type RemoteMessage } from './services/remote';
 import { droneEngine, type DroneKey } from './audio/drone';
@@ -79,10 +81,18 @@ function App() {
   const [cpuUsage, setCpuUsage] = useState(2);
   const [isArpOpen, setIsArpOpen] = useState(false);
   const [arpActive, setArpActive] = useState(false);
+  const [isEdirolOpen, setIsEdirolOpen] = useState(false);
+  const [edirolActive, setEdirolActive] = useState(false);
 
   useEffect(() => {
     return arpeggiator.subscribe((state) => {
       setArpActive(state.enabled);
+    });
+  }, []);
+
+  useEffect(() => {
+    return edirolRack.subscribe((_slots, enabled) => {
+      setEdirolActive(enabled);
     });
   }, []);
 
@@ -724,6 +734,19 @@ function App() {
               </button>
             )}
 
+            {/* Edirol HQ Orchestral Rack Expansion Button */}
+            {!isRemoteMode && (
+              <button
+                className={`edirol-quick-btn ${edirolActive ? 'active' : ''}`}
+                onClick={() => setIsEdirolOpen(true)}
+                title="Edirol HQ-Orchestral Module v1.2 Expansion Rack"
+              >
+                <span className="edirol-quick-led" />
+                <span className="edirol-btn-tag">EXP</span>
+                <span>EDIROL HQ-OR</span>
+              </button>
+            )}
+
             {/* Gear Settings Button */}
             <button
               className="gear-settings-btn"
@@ -786,6 +809,12 @@ function App() {
                 onClick={(e) => { e.stopPropagation(); setIsArpOpen(true); }}
               >
                 ⚡ ARP
+              </button>
+              <button 
+                className={`mobile-nav-pill edirol-pill ${edirolActive ? 'active' : ''}`} 
+                onClick={(e) => { e.stopPropagation(); setIsEdirolOpen(true); }}
+              >
+                🎻 EDIROL
               </button>
             </div>
           )}
@@ -998,6 +1027,12 @@ function App() {
         <ArpModal
           isOpen={isArpOpen}
           onClose={() => setIsArpOpen(false)}
+        />
+
+        {/* ═══ Edirol HQ-Orchestral Rack Module v1.2 ═══ */}
+        <EdirolRack
+          isOpen={isEdirolOpen}
+          onClose={() => setIsEdirolOpen(false)}
         />
       </div>
     </div>
