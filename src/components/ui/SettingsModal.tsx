@@ -20,6 +20,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [devices, setDevices] = useState<{ id: string; name: string }[]>(() => midiManager.getAvailableDevices());
   const [cacheProgress, setCacheProgress] = useState<number | null>(null);
   const [cacheStatus, setCacheStatus] = useState<string>('Ready');
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [installMessage, setInstallMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -27,6 +30,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setDevices(midiManager.getAvailableDevices());
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+    setIsStandalone(standalone);
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setInstallMessage('Installation accepted! SMOTIF XS1 is now installed.');
+        setInstallPrompt(null);
+      }
+    } else {
+      const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+      if (isIos) {
+        setInstallMessage("To install on iPad/iPhone: Tap Safari's Share button (square with arrow up) and select 'Add to Home Screen'.");
+      } else if (isStandalone) {
+        setInstallMessage('SMOTIF XS1 is already installed and running as a standalone workstation.');
+      } else {
+        setInstallMessage("To install: Click the Install icon in your browser's address bar or menu, and select 'Install SMOTIF XS1'.");
+      }
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -82,7 +120,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div className="modal-subtitle">CONTROLLER MAPPING, LATENCY TUNING &amp; OFFLINE CACHE</div>
           </div>
-          <button className="modal-close-btn" onClick={onClose}>✕</button>
+          <div className="modal-header-actions">
+            <button
+              className={`quick-install-btn ${isStandalone ? 'installed' : ''}`}
+              onClick={handleInstallApp}
+              title="Install App for standalone desktop/tablet performance"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>{isStandalone ? 'INSTALLED' : 'INSTALL APP'}</span>
+            </button>
+            <button className="modal-close-btn" onClick={onClose}>✕</button>
+          </div>
         </div>
 
         {/* Tab Navigation */}
@@ -282,10 +334,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* ═══ TAB 3: OFFLINE & DEPLOYMENT ═══ */}
           {activeTab === 'offline' && (
             <div className="settings-section">
+              {/* ═══ Standalone PWA Installation ═══ */}
+              <div className="install-pwa-card">
+                <div className="install-pwa-header">
+                  <div className="install-pwa-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ color: '#00838f' }}>
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Standalone App Installation (PWA)
+                  </div>
+                  <span className={`badge-pill ${isStandalone ? 'badge-green' : 'badge-cyan'}`}>
+                    {isStandalone ? '● INSTALLED' : 'READY TO INSTALL'}
+                  </span>
+                </div>
+                <p className="install-pwa-desc">
+                  Install SMOTIF XS1 directly to your iPad, Android tablet, Mac, or Windows desktop. Launches instantly in full-screen with zero browser address bars, dedicated hardware audio priority, and complete offline capability.
+                </p>
+                {installMessage && (
+                  <div className="install-pwa-msg">{installMessage}</div>
+                )}
+                <div className="install-pwa-actions">
+                  <button
+                    className={`install-app-main-btn ${isStandalone ? 'installed' : ''}`}
+                    onClick={handleInstallApp}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    <span>{isStandalone ? 'APP IS ALREADY INSTALLED' : 'INSTALL SMOTIF XS1 APP'}</span>
+                  </button>
+                </div>
+              </div>
+
               <div className="deployment-banner">
                 <div className="deploy-title">Firebase Hosting &amp; Instant Offline Play</div>
                 <p className="deploy-text">
-                  This workstation is 100% client-rendered and ready to deploy to <strong>Firebase Hosting</strong>. 
+                  This workstation is 100% client-rendered and deployed to <strong>Firebase Hosting</strong>. 
                   When deployed, the web application assets and sample soundbanks are cached in IndexedDB so they run directly from RAM with <strong>0 network latency</strong>.
                 </p>
               </div>

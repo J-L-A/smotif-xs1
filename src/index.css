@@ -2046,6 +2046,126 @@ body {
   overflow: hidden;
 }
 
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-install-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: linear-gradient(135deg, #00acc1, #00838f);
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 172, 193, 0.35);
+  transition: all 0.2s ease;
+}
+
+.quick-install-btn:hover {
+  background: linear-gradient(135deg, #00bcd4, #0097a7);
+  box-shadow: 0 4px 12px rgba(0, 172, 193, 0.55);
+  transform: translateY(-1px);
+}
+
+.quick-install-btn.installed {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #a5d6a7;
+  box-shadow: none;
+}
+
+/* Standalone PWA Installation Card in Tab 3 */
+.install-pwa-card {
+  padding: 14px 16px;
+  background: #f0fbfd;
+  border: 1px solid #b2ebf2;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.install-pwa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.install-pwa-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #00838f;
+  letter-spacing: 0.4px;
+}
+
+.install-pwa-desc {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #4a5568;
+  margin: 0;
+}
+
+.install-pwa-msg {
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #80deea;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #006064;
+  line-height: 1.4;
+  animation: fadeIn 0.2s ease;
+}
+
+.install-pwa-actions {
+  display: flex;
+  margin-top: 4px;
+}
+
+.install-app-main-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #00acc1, #00838f);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 172, 193, 0.4);
+  transition: all 0.2s ease;
+}
+
+.install-app-main-btn:hover {
+  background: linear-gradient(135deg, #00bcd4, #0097a7);
+  box-shadow: 0 6px 16px rgba(0, 172, 193, 0.6);
+  transform: translateY(-1px);
+}
+
+.install-app-main-btn.installed {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #a5d6a7;
+  box-shadow: none;
+  cursor: default;
+}
+
 .settings-tab-bar {
   display: flex;
   background: #f4f1eb;
