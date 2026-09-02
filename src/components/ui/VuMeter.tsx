@@ -1,10 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 import { engine } from '../../audio/engine';
 
-export const VuMeter: React.FC = () => {
+interface VuMeterProps {
+  remoteLevel?: number;
+  isRemote?: boolean;
+}
+
+export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = false }) => {
   const levelRef = useRef<HTMLDivElement>(null);
   const peakRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | undefined>(undefined);
+  const remoteLevelRef = useRef(remoteLevel);
+
+  useEffect(() => {
+    remoteLevelRef.current = remoteLevel;
+  }, [remoteLevel]);
 
   useEffect(() => {
     let currentLevel = 0;
@@ -12,29 +22,29 @@ export const VuMeter: React.FC = () => {
     let peakHoldTimer = 0;
 
     const animate = () => {
-      if (!engine.isInitialized) {
-        rafRef.current = requestAnimationFrame(animate);
-        return;
+      let targetLevel = 0;
+      if (isRemote) {
+        targetLevel = remoteLevelRef.current;
+      } else if (engine.isInitialized) {
+        targetLevel = engine.getMasterLevel(); // 0 to 1
       }
 
-      const targetLevel = engine.getMasterLevel(); // 0 to 1
-      
-      // Fast attack, slow release
+      // Fast attack, smooth release
       if (targetLevel > currentLevel) {
-        currentLevel += (targetLevel - currentLevel) * 0.4;
+        currentLevel += (targetLevel - currentLevel) * 0.45;
       } else {
-        currentLevel += (targetLevel - currentLevel) * 0.1;
+        currentLevel += (targetLevel - currentLevel) * 0.08;
       }
 
       // Peak hold logic
       if (currentLevel > peakLevel) {
         peakLevel = currentLevel;
-        peakHoldTimer = 60; // hold for 60 frames (~1s)
+        peakHoldTimer = 45;
       } else {
         if (peakHoldTimer > 0) {
           peakHoldTimer--;
         } else {
-          peakLevel -= 0.02; // drop peak
+          peakLevel -= 0.015;
         }
       }
 
@@ -55,7 +65,7 @@ export const VuMeter: React.FC = () => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, []);
+  }, [isRemote]);
 
   return (
     <div className="led-meter">

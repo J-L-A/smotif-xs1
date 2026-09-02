@@ -6,6 +6,7 @@ export type RemoteMessage =
   | { type: 'JOIN' }
   | { type: 'PING' }
   | { type: 'PONG' }
+  | { type: 'METER'; level: number }
   | { type: 'SET_PATCH'; patchId: string }
   | { type: 'SET_LAYER_VOL'; layerIndex: number; volume: number }
   | { type: 'SET_LAYER_REVERB'; layerIndex: number; reverbSend: number }

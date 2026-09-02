@@ -2847,21 +2847,38 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8px 6px;
+  padding: 10px 8px;
 }
 
 .synth-chassis.remote-touch-mode .fader-track {
   flex: 1;
-  min-height: 120px;
+  min-height: 160px;
   height: auto;
-  width: 48px;
+  width: 54px;
 }
 
 .synth-chassis.remote-touch-mode .fader-thumb {
-  width: 44px;
-  height: 34px;
+  width: 48px;
+  height: 38px;
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+}
+
+.synth-chassis.remote-touch-mode .master-section {
+  min-width: 140px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.synth-chassis.remote-touch-mode .led-meter {
+  display: flex !important;
+  width: 100%;
+}
+
+.synth-chassis.remote-touch-mode .led-meter-bg {
+  height: 95px;
 }
 
 .synth-chassis.remote-touch-mode .keyboard-container,
@@ -2955,7 +2972,7 @@ body {
   }
 
   .synth-chassis.remote-touch-mode .fader-label {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .synth-chassis.remote-touch-mode .fader-meter {
@@ -2964,13 +2981,13 @@ body {
   }
 
   .synth-chassis.remote-touch-mode .fader-track {
-    min-height: 80px;
-    width: 40px;
+    min-height: 100px;
+    width: 44px;
   }
 
   .synth-chassis.remote-touch-mode .fader-thumb {
-    width: 38px;
-    height: 30px;
+    width: 40px;
+    height: 32px;
   }
 
   .synth-chassis.remote-touch-mode .fader-value {
@@ -2988,7 +3005,7 @@ body {
   }
 
   .synth-chassis.remote-touch-mode .master-section {
-    min-width: 90px;
+    min-width: 100px;
     padding: 6px 8px;
     gap: 6px;
   }
@@ -3006,8 +3023,12 @@ body {
     font-size: 6.5px;
   }
 
-  .synth-chassis.remote-touch-mode .vu-meter-container {
-    display: none;
+  .synth-chassis.remote-touch-mode .led-meter {
+    display: flex !important;
+  }
+
+  .synth-chassis.remote-touch-mode .led-meter-bg {
+    height: 65px;
   }
 
   .synth-chassis.remote-touch-mode .sustain-btn {

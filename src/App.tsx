@@ -69,6 +69,7 @@ function App() {
   const [remotePadPlaying, setRemotePadPlaying] = useState(false);
   const [remotePadKey, setRemotePadKey] = useState<DroneKey>('C');
   const [remotePadVolume, setRemotePadVolume] = useState(75);
+  const [remoteMeterLevel, setRemoteMeterLevel] = useState(0);
 
   // Subscribe to layer changes from engine in host mode
   useEffect(() => {
@@ -223,6 +224,7 @@ function App() {
           if (state.dronePlaying !== undefined) setRemotePadPlaying(state.dronePlaying);
           if (state.droneKey !== undefined) setRemotePadKey(state.droneKey);
           if (state.droneVolume !== undefined) setRemotePadVolume(state.droneVolume);
+          if (state.meterLevel !== undefined) setRemoteMeterLevel(state.meterLevel);
           if (state.layers) {
             setLayers(state.layers.map((l: any) => ({
               ...l,
@@ -259,6 +261,19 @@ function App() {
       broadcastState();
     }
   }, [isRemoteMode, remoteConnectedCount, broadcastState]);
+
+  // Host streams live visualizer level to connected tablets
+  useEffect(() => {
+    if (!isRemoteMode && remoteConnectedCount > 0 && engineStarted) {
+      const interval = setInterval(() => {
+        const level = engine.getMasterLevel();
+        if (level > 0.005) {
+          remoteService.sendToRemotes({ type: 'STATE_SYNC', payload: { meterLevel: level } });
+        }
+      }, 60);
+      return () => clearInterval(interval);
+    }
+  }, [isRemoteMode, remoteConnectedCount, engineStarted]);
 
   // Auto-initialize Host listener on mount so host is always listening and ready for remotes
   const hostInitRef = useRef(false);
@@ -765,7 +780,7 @@ function App() {
             <div className="master-section">
               <div className="master-header">MASTER</div>
               
-              <VuMeter />
+              <VuMeter remoteLevel={remoteMeterLevel} isRemote={isRemoteMode} />
 
               <div className="master-controls">
                 <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} />
@@ -795,12 +810,14 @@ function App() {
             </div>
           </div>
 
-          {/* ═══ Keyboard ═══ */}
-          <Keyboard startOctave={2} numOctaves={4} />
+          {/* ═══ Keyboard (Host Only — Hidden in Remote Controller Mode) ═══ */}
+          {!isRemoteMode && <Keyboard startOctave={2} numOctaves={4} />}
 
-          <div className="keyboard-hint">
-            Press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> … to play · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd> for sharps · Hold <kbd>Space</kbd> for sustain · Connect MIDI for full range
-          </div>
+          {!isRemoteMode && (
+            <div className="keyboard-hint">
+              Press <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> … to play · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd> for sharps · Hold <kbd>Space</kbd> for sustain · Connect MIDI for full range
+            </div>
+          )}
         </div>
 
         {/* ═══ Customize Modal ═══ */}
