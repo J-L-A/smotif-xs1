@@ -38,7 +38,17 @@ function App() {
   const allPatches = [...MULTI_PATCHES, ...userPatches];
 
   const [currentPatch, setCurrentPatch] = useState<MultiPatch>(MULTI_PATCHES[0]);
-  const [layers, setLayers] = useState<LayerState[]>([]);
+  const [layers, setLayers] = useState<LayerState[]>(() => {
+    return MULTI_PATCHES[0].layers.map((l) => ({
+      ...l,
+      loaded: true,
+      muted: false,
+      solo: false,
+      volume: l.defaultVolume,
+      reverbSend: l.defaultReverbSend,
+      instrument: null,
+    }));
+  });
   const [masterVolume, setMasterVolume] = useState(100);
   const [reverbDecay, setReverbDecay] = useState(80);
   const [reverbMix, setReverbMix] = useState(65);
@@ -171,11 +181,29 @@ function App() {
       case 'SET_PAD_VOL':
         droneEngine.setVolume(msg.volume);
         break;
+      case 'REQUEST_SYNC':
+        broadcastState();
+        break;
       case 'PANIC':
         midiManager.panic();
         break;
     }
-  }, [allPatches, switchPatch]);
+  }, [allPatches, switchPatch, broadcastState]);
+
+  const broadcastStateRef = useRef(broadcastState);
+  useEffect(() => {
+    broadcastStateRef.current = broadcastState;
+  }, [broadcastState]);
+
+  const handleRemoteActionRef = useRef(handleRemoteAction);
+  useEffect(() => {
+    handleRemoteActionRef.current = handleRemoteAction;
+  }, [handleRemoteAction]);
+
+  const allPatchesRef = useRef(allPatches);
+  useEffect(() => {
+    allPatchesRef.current = allPatches;
+  }, [allPatches]);
 
   // Initialize Remote Controller on Tablet
   useEffect(() => {
@@ -184,7 +212,7 @@ function App() {
         sessionParam,
         (state) => {
           if (state.patchId) {
-            const p = allPatches.find((x) => x.id === state.patchId);
+            const p = allPatchesRef.current.find((x) => x.id === state.patchId);
             if (p) setCurrentPatch(p);
           }
           if (state.masterVolume !== undefined) setMasterVolume(state.masterVolume);
@@ -206,8 +234,12 @@ function App() {
         },
         (connected) => setRemoteConnectedToHost(connected)
       );
+      
+      return () => {
+        remoteService.disconnect();
+      };
     }
-  }, [isRemoteMode, sessionParam, allPatches]);
+  }, [isRemoteMode, sessionParam]);
 
   // Host auto-broadcasts state changes to connected tablets
   useEffect(() => {
@@ -216,18 +248,50 @@ function App() {
     }
   }, [isRemoteMode, remoteConnectedCount, broadcastState]);
 
+  // Auto-initialize Host listener on mount so host is always listening and ready for remotes
+  useEffect(() => {
+    if (!isRemoteMode) {
+      remoteService.initHost(
+        (msg) => handleRemoteActionRef.current(msg),
+        (_connected, count) => {
+          setRemoteConnectedCount(count);
+          broadcastStateRef.current();
+        }
+      ).then((code) => {
+        setSessionCode(code);
+      }).catch((err) => {
+        console.warn('Host init error:', err);
+      });
+    }
+  }, [isRemoteMode]);
+
   const handleOpenRemoteModal = async () => {
     if (!sessionCode) {
       const code = await remoteService.initHost(
-        handleRemoteAction,
+        (msg) => handleRemoteActionRef.current(msg),
         (_connected, count) => {
           setRemoteConnectedCount(count);
-          broadcastState();
+          broadcastStateRef.current();
         }
       );
       setSessionCode(code);
     }
     setIsRemoteModalOpen(true);
+  };
+
+  const handleRegenerateCode = async () => {
+    sessionStorage.removeItem('smotif-host-session');
+    remoteService.disconnect();
+    setRemoteConnectedCount(0);
+    
+    const code = await remoteService.initHost(
+      (msg) => handleRemoteActionRef.current(msg),
+      (_connected, count) => {
+        setRemoteConnectedCount(count);
+        broadcastStateRef.current();
+      }
+    );
+    setSessionCode(code);
   };
 
   const startEngine = async () => {
@@ -432,7 +496,7 @@ function App() {
   }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
 
   return (
-    <div className="synth-chassis">
+    <div className={`synth-chassis ${isRemoteMode ? 'remote-touch-mode' : ''}`}>
       <div className="wood-panel-left" />
       <div className="wood-panel-right" />
 
@@ -739,6 +803,7 @@ function App() {
           onClose={() => setIsRemoteModalOpen(false)}
           sessionCode={sessionCode}
           connectedCount={remoteConnectedCount}
+          onRegenerateCode={handleRegenerateCode}
         />
       </div>
     </div>

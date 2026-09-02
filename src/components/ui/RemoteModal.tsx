@@ -6,6 +6,7 @@ interface RemoteModalProps {
   onClose: () => void;
   sessionCode: string;
   connectedCount: number;
+  onRegenerateCode: () => void;
 }
 
 export const RemoteModal: React.FC<RemoteModalProps> = ({
@@ -13,8 +14,10 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
   onClose,
   sessionCode,
   connectedCount,
+  onRegenerateCode,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
 
   if (!isOpen) return null;
 
@@ -24,6 +27,13 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
     navigator.clipboard.writeText(remoteUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (joinCode.trim().length >= 6) {
+      window.location.href = `/?remote=true&session=${joinCode.trim().toUpperCase()}`;
+    }
   };
 
   return (
@@ -73,18 +83,38 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
             </div>
 
             <div className="session-code-card">
-              <div className="session-code-label">STAGE SESSION CODE</div>
+              <div className="session-code-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="session-code-label">STAGE SESSION CODE</div>
+                <button 
+                  className="regenerate-btn" 
+                  onClick={onRegenerateCode}
+                  title="Generate a fresh session code"
+                  style={{ background: 'none', border: 'none', color: '#00bcd4', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer', padding: 0 }}
+                >
+                  REGENERATE
+                </button>
+              </div>
               <div className="session-code-digits">{sessionCode}</div>
               <button className="copy-link-btn" onClick={handleCopy}>
                 {copied ? 'COPIED TO CLIPBOARD' : 'COPY DIRECT LINK'}
               </button>
             </div>
 
-            <div className="remote-perf-banner">
-              <div className="perf-title">Zero Stage Latency Architecture</div>
-              <p className="perf-desc">
-                Your laptop handles 100% of the WebAudio sound generation. The connected tablet uses <strong>0% audio CPU</strong> and acts purely as an ultra-responsive wireless touch controller.
-              </p>
+            <div className="remote-perf-banner" style={{ marginBottom: 0 }}>
+              <div className="perf-title">Manual Controller Login</div>
+              <form onSubmit={handleJoin} style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <input 
+                  type="text" 
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value)}
+                  placeholder="Enter 6-letter code"
+                  maxLength={6}
+                  style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #ccc', textTransform: 'uppercase', fontSize: '12px', fontWeight: 'bold', textAlign: 'center' }}
+                />
+                <button type="submit" disabled={joinCode.length < 6} style={{ padding: '8px 12px', background: '#00838f', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: 'bold', cursor: joinCode.length < 6 ? 'not-allowed' : 'pointer', opacity: joinCode.length < 6 ? 0.5 : 1 }}>
+                  JOIN
+                </button>
+              </form>
             </div>
           </div>
         </div>

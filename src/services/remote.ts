@@ -2,6 +2,7 @@ import { Peer, type DataConnection } from 'peerjs';
 
 export type RemoteMessage =
   | { type: 'STATE_SYNC'; payload: any }
+  | { type: 'REQUEST_SYNC' }
   | { type: 'SET_PATCH'; patchId: string }
   | { type: 'SET_LAYER_VOL'; layerIndex: number; volume: number }
   | { type: 'SET_LAYER_REVERB'; layerIndex: number; reverbSend: number }
@@ -15,6 +16,34 @@ export type RemoteMessage =
   | { type: 'TRIGGER_PAD'; key: string; isToggle?: boolean }
   | { type: 'SET_PAD_VOL'; volume: number }
   | { type: 'PANIC' };
+
+const PEER_CONFIG = {
+  debug: 0,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelay',
+        credential: 'openrelay',
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelay',
+        credential: 'openrelay',
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+        username: 'openrelay',
+        credential: 'openrelay',
+      },
+    ],
+    iceCandidatePoolSize: 10,
+  },
+};
 
 export class RemoteService {
   private peer: Peer | null = null;
@@ -39,15 +68,23 @@ export class RemoteService {
     if (onConnectionChange) this.onConnectionChangeCallback = onConnectionChange;
 
     return new Promise((resolve, reject) => {
-      // Generate clean 6-character stage session code
-      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      // Recover existing session code if tab was refreshed
+      let code = sessionStorage.getItem('smotif-host-session');
+      if (!code) {
+        code = Math.random().toString(36).substring(2, 8).toUpperCase();
+        sessionStorage.setItem('smotif-host-session', code);
+      }
+      
       this.sessionId = code;
       const peerId = `smotif-host-${code.toLowerCase()}`;
 
       try {
-        this.peer = new Peer(peerId, {
-          debug: 0,
-        });
+        if (this.peer) {
+          this.peer.destroy();
+          this.peer = null;
+        }
+        
+        this.peer = new Peer(peerId, PEER_CONFIG);
 
         this.peer.on('open', () => {
           resolve(code);
@@ -59,12 +96,16 @@ export class RemoteService {
 
         this.peer.on('error', (err) => {
           console.warn('PeerJS Host Error:', err);
-          // If ID is taken, fallback to random
+          // If ID is taken by another tab, generate a new one
           if (err.type === 'unavailable-id') {
             const fallbackCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            sessionStorage.setItem('smotif-host-session', fallbackCode);
             this.sessionId = fallbackCode;
-            this.peer = new Peer(`smotif-host-${fallbackCode.toLowerCase()}`);
+            this.peer = new Peer(`smotif-host-${fallbackCode.toLowerCase()}`, PEER_CONFIG);
             this.peer.on('open', () => resolve(fallbackCode));
+            this.peer.on('connection', (conn) => {
+              this.handleIncomingConnection(conn);
+            });
           }
         });
       } catch (err) {
@@ -74,8 +115,18 @@ export class RemoteService {
   }
 
   private handleIncomingConnection(conn: DataConnection) {
-    this.connections.push(conn);
-    this.onConnectionChangeCallback?.(true, this.connections.length);
+    const handleOpen = () => {
+      if (!this.connections.includes(conn)) {
+        this.connections.push(conn);
+        this.onConnectionChangeCallback?.(true, this.connections.length);
+      }
+    };
+
+    if (conn.open) {
+      handleOpen();
+    } else {
+      conn.on('open', handleOpen);
+    }
 
     conn.on('data', (data) => {
       try {
@@ -91,7 +142,8 @@ export class RemoteService {
       this.onConnectionChangeCallback?.(this.connections.length > 0, this.connections.length);
     });
 
-    conn.on('error', () => {
+    conn.on('error', (err) => {
+      console.warn('Host connection error:', err);
       this.connections = this.connections.filter((c) => c !== conn);
       this.onConnectionChangeCallback?.(this.connections.length > 0, this.connections.length);
     });
@@ -103,24 +155,38 @@ export class RemoteService {
     onConnectionChange?: (connected: boolean) => void
   ): Promise<void> {
     this.isHost = false;
-    this.sessionId = sessionCode;
+    this.sessionId = sessionCode.trim().toUpperCase();
     this.onStateSyncCallback = onStateSync;
 
     return new Promise((resolve, reject) => {
       try {
-        this.peer = new Peer({ debug: 0 });
+        if (this.peer) {
+          this.peer.destroy();
+          this.peer = null;
+        }
+
+        this.peer = new Peer(PEER_CONFIG);
 
         this.peer.on('open', () => {
-          const targetHostId = `smotif-host-${sessionCode.toLowerCase()}`;
+          const targetHostId = `smotif-host-${this.sessionId.toLowerCase()}`;
           const conn = this.peer!.connect(targetHostId, {
             reliable: true,
+            serialization: 'json',
           });
 
-          conn.on('open', () => {
+          const handleRemoteOpen = () => {
             this.connections = [conn];
             if (onConnectionChange) onConnectionChange(true);
+            // Request latest full state immediately from host
+            this.sendToHost({ type: 'REQUEST_SYNC' });
             resolve();
-          });
+          };
+
+          if (conn.open) {
+            handleRemoteOpen();
+          } else {
+            conn.on('open', handleRemoteOpen);
+          }
 
           conn.on('data', (data) => {
             const msg = data as RemoteMessage;
@@ -128,9 +194,15 @@ export class RemoteService {
               this.onStateSyncCallback?.(msg.payload);
             }
           });
+          
+          const cleanup = () => {
+            this.disconnect();
+          };
+          window.addEventListener('pagehide', cleanup);
 
           conn.on('close', () => {
             this.connections = [];
+            window.removeEventListener('pagehide', cleanup);
             if (onConnectionChange) onConnectionChange(false);
           });
 
@@ -141,6 +213,8 @@ export class RemoteService {
         });
 
         this.peer.on('error', (err) => {
+          console.warn('PeerJS Remote error:', err);
+          if (onConnectionChange) onConnectionChange(false);
           reject(err);
         });
       } catch (err) {
@@ -153,7 +227,11 @@ export class RemoteService {
     if (!this.isHost) return;
     for (const conn of this.connections) {
       if (conn.open) {
-        conn.send(msg);
+        try {
+          conn.send(msg);
+        } catch (err) {
+          console.warn('Failed to send to remote:', err);
+        }
       }
     }
   }
@@ -162,18 +240,26 @@ export class RemoteService {
     if (this.isHost) return;
     for (const conn of this.connections) {
       if (conn.open) {
-        conn.send(msg);
+        try {
+          conn.send(msg);
+        } catch (err) {
+          console.warn('Failed to send to host:', err);
+        }
       }
     }
   }
 
   disconnect() {
     for (const conn of this.connections) {
-      conn.close();
+      try {
+        conn.close();
+      } catch (_) {}
     }
     this.connections = [];
     if (this.peer) {
-      this.peer.destroy();
+      try {
+        this.peer.destroy();
+      } catch (_) {}
       this.peer = null;
     }
   }

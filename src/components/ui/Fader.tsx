@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 
 interface FaderProps {
   value: number;     // 0-127
@@ -23,7 +23,7 @@ export const Fader: React.FC<FaderProps> = ({
 
   const percentage = value / 127;
 
-  const updateValue = useCallback((clientY: number) => {
+  const updateValueFromClientY = useCallback((clientY: number) => {
     if (!trackRef.current) return;
     const rect = trackRef.current.getBoundingClientRect();
     const y = clientY - rect.top;
@@ -31,30 +31,27 @@ export const Fader: React.FC<FaderProps> = ({
     onVolumeChange(Math.round(ratio * 127));
   }, [onVolumeChange]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
-    updateValue(e.clientY);
+    updateValueFromClientY(e.clientY);
   };
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
-    updateValue(e.clientY);
-  }, [isDragging, updateValue]);
+    e.preventDefault();
+    updateValueFromClientY(e.clientY);
+  };
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  useEffect(() => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      setIsDragging(false);
     }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
+  };
 
   return (
     <div className={`fader-strip ${muted ? 'muted' : ''} ${!loaded ? 'loading' : ''}`}>
@@ -63,7 +60,7 @@ export const Fader: React.FC<FaderProps> = ({
         {label}
       </div>
 
-      {/* Level meter (decorative) */}
+      {/* Level meter */}
       <div className="fader-meter">
         <div
           className="fader-meter-fill"
@@ -75,11 +72,19 @@ export const Fader: React.FC<FaderProps> = ({
       </div>
 
       {/* Fader Track */}
-      <div className="fader-track" ref={trackRef} onMouseDown={handleMouseDown}>
+      <div
+        className="fader-track"
+        ref={trackRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        style={{ touchAction: 'none', userSelect: 'none' }}
+      >
         <div className="fader-track-groove" />
         <div
           className="fader-thumb"
-          style={{ bottom: `calc(${percentage * 100}% - 13px)` }}
+          style={{ bottom: `calc(${percentage * 100}% - 14px)` }}
         >
           <div className="fader-thumb-grip" />
         </div>
@@ -101,19 +106,19 @@ export const Fader: React.FC<FaderProps> = ({
         />
       </div>
 
-      {/* Mute / Solo */}
+      {/* Solo / Mute */}
       <div className="fader-buttons">
         <button
-          className={`fader-btn fader-mute ${muted ? 'active' : ''}`}
-          onClick={onMute}
-        >
-          M
-        </button>
-        <button
-          className={`fader-btn fader-solo ${solo ? 'active' : ''}`}
+          className={`fader-btn solo-btn ${solo ? 'active' : ''}`}
           onClick={onSolo}
         >
           S
+        </button>
+        <button
+          className={`fader-btn mute-btn ${muted ? 'active' : ''}`}
+          onClick={onMute}
+        >
+          M
         </button>
       </div>
     </div>

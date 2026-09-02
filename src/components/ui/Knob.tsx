@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
 
 interface KnobProps {
   label: string;
@@ -18,48 +18,45 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
   // Map percentage 0-1 to degrees 225 to 495 (270 degrees sweep)
   const angle = 225 + percentage * 270;
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
     startY.current = e.clientY;
     startVal.current = value;
   };
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
+    e.preventDefault();
     const dy = startY.current - e.clientY; // up is positive
     
-    // Sensitivity: 100px drag = full range
+    // Sensitivity: 150px drag = full range
     const delta = (dy / 150) * (max - min);
     let newVal = startVal.current + delta;
     newVal = Math.max(min, Math.min(max, newVal));
     
     onChange(newVal);
-  }, [isDragging, max, min, onChange]);
+  };
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  useEffect(() => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    } else {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      setIsDragging(false);
     }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
+  };
 
   return (
-    <div className="knob-container">
+    <div className="knob-container" style={{ touchAction: 'none', userSelect: 'none' }}>
       <div 
         className="knob" 
         style={size ? { width: size, height: size } : undefined}
-        onMouseDown={handleMouseDown}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
       >
         <div 
           className="knob-inner"
