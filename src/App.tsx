@@ -12,6 +12,8 @@ import { RemoteModal } from './components/ui/RemoteModal';
 import { RemoteBanner } from './components/ui/RemoteBanner';
 import { AmbientPadBar } from './components/ui/AmbientPadBar';
 import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
+import { ArpModal } from './components/ui/ArpModal';
+import { arpeggiator } from './audio/arpeggiator';
 import { recorder } from './audio/recorder';
 import { remoteService, type RemoteMessage } from './services/remote';
 import { droneEngine, type DroneKey } from './audio/drone';
@@ -75,20 +77,36 @@ function App() {
   const [remotePadVolume, setRemotePadVolume] = useState(75);
   const [remoteMeterLevel, setRemoteMeterLevel] = useState(0);
   const [cpuUsage, setCpuUsage] = useState(2);
-  const [isMobilePhone, setIsMobilePhone] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth < 700;
-    }
-    return false;
-  });
+  const [isArpOpen, setIsArpOpen] = useState(false);
+  const [arpActive, setArpActive] = useState(false);
+
+  useEffect(() => {
+    return arpeggiator.subscribe((state) => {
+      setArpActive(state.enabled);
+    });
+  }, []);
+
+  const checkIsMobile = () => {
+    if (typeof window === 'undefined') return false;
+    const isSmallWidth = window.innerWidth < 700;
+    const isSmallLandscape = window.innerHeight < 520 && window.innerWidth < 1000;
+    return isSmallWidth || isSmallLandscape;
+  };
+
+  const [isMobilePhone, setIsMobilePhone] = useState(checkIsMobile);
   const [mobileTab, setMobileTab] = useState<'mixer' | 'keys' | 'pads' | 'patches'>('mixer');
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobilePhone(window.innerWidth < 700);
+      setIsMobilePhone(checkIsMobile());
     };
+    handleResize();
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
   }, []);
 
   // Measure estimated real-time WebAudio / DSP load
@@ -694,6 +712,18 @@ function App() {
               </button>
             )}
 
+            {/* Arpeggiator Quick Button */}
+            {!isRemoteMode && (
+              <button
+                className={`arp-quick-btn ${arpActive ? 'active' : ''}`}
+                onClick={() => setIsArpOpen(true)}
+                title="Workstation Arpeggiator Settings"
+              >
+                <span className="arp-quick-led" />
+                <span>ARP</span>
+              </button>
+            )}
+
             {/* Gear Settings Button */}
             <button
               className="gear-settings-btn"
@@ -750,6 +780,12 @@ function App() {
                 onClick={(e) => { e.stopPropagation(); setMobileTab('patches'); }}
               >
                 SOUNDS
+              </button>
+              <button 
+                className={`mobile-nav-pill arp-pill ${arpActive ? 'active' : ''}`} 
+                onClick={(e) => { e.stopPropagation(); setIsArpOpen(true); }}
+              >
+                ⚡ ARP
               </button>
             </div>
           )}
@@ -956,6 +992,12 @@ function App() {
           sessionCode={sessionCode}
           connectedCount={remoteConnectedCount}
           onRegenerateCode={handleRegenerateCode}
+        />
+
+        {/* ═══ Arpeggiator Modal ═══ */}
+        <ArpModal
+          isOpen={isArpOpen}
+          onClose={() => setIsArpOpen(false)}
         />
       </div>
     </div>

@@ -3874,4 +3874,348 @@ html, body {
   overflow: hidden;
 }
 
+/* ═══════════════════════════════════════════
+   WORKSTATION ARPEGGIATOR STYLING
+   ═══════════════════════════════════════════ */
+
+.arp-quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #d0cbc3;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #555;
+  transition: all 0.15s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.arp-quick-btn:hover {
+  background: #fdfdfd;
+  color: #222;
+  border-color: #00acc1;
+}
+
+.arp-quick-btn.active {
+  background: #11141a;
+  color: #ffd600;
+  border-color: #ffd600;
+  box-shadow: 0 0 10px rgba(255, 214, 0, 0.4);
+}
+
+.arp-quick-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #bbb;
+  transition: all 0.15s;
+}
+
+.arp-quick-btn.active .arp-quick-led {
+  background: #ffd600;
+  box-shadow: 0 0 8px #ffd600;
+}
+
+.mobile-nav-pill.arp-pill.active {
+  background: #11141a !important;
+  color: #ffd600 !important;
+  border-color: #ffd600 !important;
+  box-shadow: 0 0 10px rgba(255, 214, 0, 0.35) !important;
+}
+
+/* Arp Modal */
+.arp-modal-box {
+  max-width: 440px;
+  background: #f4f0e8;
+  border: 1px solid #dcd7ce;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.arp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.arp-main-toggles {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.arp-power-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1.5px solid #d0cbc3;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #444;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.arp-power-btn.active {
+  background: #10141d;
+  color: #ffd600;
+  border-color: #ffd600;
+  box-shadow: 0 0 12px rgba(255, 214, 0, 0.4);
+}
+
+.arp-power-btn .arp-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #aaa;
+}
+
+.arp-power-btn.active .arp-led {
+  background: #ffd600;
+  box-shadow: 0 0 8px #ffd600;
+}
+
+.arp-latch-btn {
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1.5px solid #d0cbc3;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.arp-latch-btn.active {
+  background: #00838f;
+  color: #fff;
+  border-color: #00838f;
+  box-shadow: 0 0 10px rgba(0, 131, 143, 0.4);
+}
+
+.arp-section-card {
+  background: #ffffff;
+  border: 1px solid #e0dbd3;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arp-card-title {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #888;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.arp-tempo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.arp-bpm-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+}
+
+.arp-bpm-value {
+  font-size: 18px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  color: #00838f;
+}
+
+.arp-bpm-label {
+  font-size: 7.5px;
+  font-weight: 800;
+  color: #888;
+}
+
+.arp-bpm-slider {
+  flex: 1;
+  accent-color: #00838f;
+  cursor: pointer;
+}
+
+.arp-tap-btn {
+  padding: 6px 10px;
+  background: #f0ede6;
+  border: 1px solid #d0cbc3;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #333;
+}
+
+.arp-tap-btn:active {
+  background: #00acc1;
+  color: white;
+}
+
+.arp-btn-group {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.arp-pill-btn {
+  flex: 1;
+  min-width: 60px;
+  padding: 6px 8px;
+  background: #fbfaf8;
+  border: 1px solid #d5cfc5;
+  border-radius: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.12s;
+  text-align: center;
+}
+
+.arp-pill-btn:hover {
+  background: #f0f0f0;
+  color: #222;
+}
+
+.arp-pill-btn.active {
+  background: #00838f;
+  border-color: #00838f;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 131, 143, 0.3);
+}
+
+/* ═══════════════════════════════════════════
+   PHONE LANDSCAPE ACCESSIBILITY OVERHAUL
+   (Screen Height <= 520px)
+   ═══════════════════════════════════════════ */
+
+@media (max-height: 520px) {
+  .synth-content {
+    padding: 2px 6px !important;
+    gap: 3px !important;
+  }
+
+  .wood-panel-left,
+  .wood-panel-right {
+    display: none !important;
+  }
+
+  .top-bar {
+    padding-bottom: 2px !important;
+    gap: 4px !important;
+  }
+
+  .top-bar-left {
+    display: flex;
+    align-items: center;
+  }
+
+  .brand-name {
+    font-size: 13px !important;
+  }
+
+  .model-badge {
+    font-size: 7.5px !important;
+    padding: 1px 3px !important;
+  }
+
+  .brand-subtitle {
+    display: none !important;
+  }
+
+  .top-bar-center {
+    gap: 4px !important;
+  }
+
+  .lcd-display {
+    min-width: 170px !important;
+    padding: 2px 8px !important;
+  }
+
+  .lcd-value {
+    font-size: 12px !important;
+  }
+
+  .lcd-hint {
+    display: none !important;
+  }
+
+  .transpose-controls {
+    transform: scale(0.75) !important;
+    transform-origin: center center;
+  }
+
+  .mobile-view-nav {
+    padding: 2px 4px !important;
+    margin-bottom: 2px !important;
+    gap: 3px !important;
+  }
+
+  .mobile-nav-pill {
+    padding: 4px 3px !important;
+    font-size: 9.5px !important;
+  }
+
+  .workstation-body.mobile-phone-mode .fader-track {
+    height: clamp(110px, 45vh, 160px) !important;
+  }
+
+  .workstation-body.mobile-phone-mode .keyboard {
+    height: clamp(100px, 45vh, 150px) !important;
+  }
+
+  .workstation-body.mobile-phone-mode .pad-grid {
+    grid-template-columns: repeat(6, 1fr) !important;
+    grid-template-rows: repeat(2, 1fr) !important;
+    gap: 4px !important;
+  }
+
+  .workstation-body.mobile-phone-mode .arturia-pad,
+  .workstation-body.mobile-phone-mode .pad-btn {
+    min-height: 32px !important;
+    font-size: 11px !important;
+  }
+
+  .mobile-master-dock {
+    padding: 3px 8px !important;
+    margin-top: 3px !important;
+  }
+
+  .mobile-dock-level {
+    width: 50px !important;
+    height: 30px !important;
+  }
+
+  .mobile-dock-sustain {
+    padding: 5px 10px !important;
+    font-size: 9px !important;
+  }
+}
+
+
 

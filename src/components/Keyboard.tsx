@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { engine } from '../audio/engine';
+import { arpeggiator } from '../audio/arpeggiator';
 
 interface KeyboardProps {
   startOctave?: number;
@@ -56,14 +57,20 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     if (activeRef.current.has(midi)) return;
     activeRef.current.add(midi);
     setActiveNotes(new Set(activeRef.current));
-    engine.noteOn(midi, 100);
+    const consumed = arpeggiator.handleNoteOn(midi, 100);
+    if (!consumed) {
+      engine.noteOn(midi, 100);
+    }
   }, []);
 
   const releaseNoteByMidi = useCallback((midi: number) => {
     if (!activeRef.current.has(midi)) return;
     activeRef.current.delete(midi);
     setActiveNotes(new Set(activeRef.current));
-    engine.noteOff(midi);
+    const consumed = arpeggiator.handleNoteOff(midi);
+    if (!consumed) {
+      engine.noteOff(midi);
+    }
   }, []);
 
   // Keyboard input (QWERTY)

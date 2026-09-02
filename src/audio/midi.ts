@@ -1,4 +1,5 @@
 import { engine } from './engine';
+import { arpeggiator } from './arpeggiator';
 
 export type VelocityCurve = 'linear' | 'soft' | 'hard' | 'fixed';
 
@@ -149,11 +150,17 @@ export class MidiManager {
     // Note On
     if (cmd === 0x90 && data2 > 0) {
       const vel = this.transformVelocity(data2);
-      engine.noteOn(data1, vel);
+      const consumed = arpeggiator.handleNoteOn(data1, vel);
+      if (!consumed) {
+        engine.noteOn(data1, vel);
+      }
     }
     // Note Off
     else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) {
-      engine.noteOff(data1);
+      const consumed = arpeggiator.handleNoteOff(data1);
+      if (!consumed) {
+        engine.noteOff(data1);
+      }
     }
     // Control Change
     else if (cmd === 0xb0) {

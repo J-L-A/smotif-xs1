@@ -24,6 +24,12 @@ export type LayerType =
   | 'casio-cz-ep'
   | 'casio-celviano-ep'
   | 'roland-juno-ep'
+  | 'korg-m1-piano'
+  | 'korg-triton-pad'
+  | 'korg-wavestation'
+  | 'nexus-supersaw'
+  | 'nexus-pluck'
+  | 'nexus-hollywood-brass'
   | 'strings-ensemble'
   | 'pizzicato-strings'
   | 'pad-warm'
@@ -67,6 +73,7 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   { type: 'casio-cz-ep', name: 'Casio CZ-101 Phase Distortion EP', category: 'Pianos & Keys', defaultColor: '#ff9100', defaultLabel: 'CZ-101 EP', description: 'Punchy retro 80s phase distortion electric piano' },
   { type: 'casio-celviano-ep', name: 'Casio Celviano Vintage EP', category: 'Pianos & Keys', defaultColor: '#00e676', defaultLabel: 'CASIO EP', description: 'Crisp digital bell EP with signature stereo chorus' },
   { type: 'roland-juno-ep', name: 'Roland Juno-106 Velvet Keys', category: 'Pianos & Keys', defaultColor: '#ff007f', defaultLabel: 'JUNO KEYS', description: 'Warm analog polysynth electric piano with lush chorus II' },
+  { type: 'korg-m1-piano', name: 'Korg M1 Piano 16\' (House Legend)', category: 'Pianos & Keys', defaultColor: '#00e5ff', defaultLabel: 'M1 PIANO', description: 'World-famous 1988 punchy digital dance & gospel piano' },
   { type: 'clavinet', name: 'D6 Clavinet', category: 'Pianos & Keys', defaultColor: '#ff9100', defaultLabel: 'CLAV', description: 'Funky percussive electromechanical keyboard' },
 
   // Pads & Ambience
@@ -76,6 +83,8 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   { type: 'pad-polysynth', name: '80s PolySynth Pad', category: 'Pads & Ambience', defaultColor: '#ff007f', defaultLabel: 'POLY PAD', description: 'Bright Oberheim/Juno style pad' },
   { type: 'pad-choir', name: 'Space Choir Aahs', category: 'Pads & Ambience', defaultColor: '#ff3d71', defaultLabel: 'CHOIR', description: 'Lush vocal choir ensemble' },
   { type: 'pad-sweep', name: 'Resonant Filter Sweep', category: 'Pads & Ambience', defaultColor: '#aa00ff', defaultLabel: 'SWEEP', description: 'Deep evolving cinematic sweep' },
+  { type: 'korg-triton-pad', name: 'Korg Triton Hyper Atmosphere', category: 'Pads & Ambience', defaultColor: '#aa00ff', defaultLabel: 'TRITON PAD', description: 'Iconic 2000s R&B & workstation crystal air pad' },
+  { type: 'korg-wavestation', name: 'Korg Wavestation Vector Drone', category: 'Pads & Ambience', defaultColor: '#00e676', defaultLabel: 'WAVESTATION', description: 'Dynamic evolving 1990 vector synth ambience' },
 
   // Strings & Orchestral
   { type: 'strings-ensemble', name: 'Symphonic Strings', category: 'Strings & Orchestral', defaultColor: '#ff3d71', defaultLabel: 'STRINGS', description: 'Rich full orchestral string section' },
@@ -85,6 +94,9 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   { type: 'mellotron-flute', name: 'Vintage Tron Flute', category: 'Strings & Orchestral', defaultColor: '#00e5ff', defaultLabel: 'TRON FLT', description: 'Strawberry Fields vintage tape flute' },
 
   // Synths & Brass
+  { type: 'nexus-supersaw', name: 'reFX Nexus Stadium Supersaw', category: 'Synths & Brass', defaultColor: '#ff007f', defaultLabel: 'SUPERSAW', description: 'Massive detuned unison EDM stadium lead & pad' },
+  { type: 'nexus-pluck', name: 'reFX Nexus Bella Dance Pluck', category: 'Synths & Brass', defaultColor: '#ffd600', defaultLabel: 'NEXUS PLK', description: 'Signature punchy percussive EDM dance pluck' },
+  { type: 'nexus-hollywood-brass', name: 'reFX Nexus Hollywood Epic Brass', category: 'Synths & Brass', defaultColor: '#ff9100', defaultLabel: 'EPIC BRASS', description: 'Powerhouse cinematic trailer brass section' },
   { type: 'synth-brass', name: 'Motif Synth Brass', category: 'Synths & Brass', defaultColor: '#ff9100', defaultLabel: 'SYN BRASS', description: 'Punchy 80s sawtooth synth brass' },
   { type: 'brass-section', name: 'Acoustic Brass Section', category: 'Synths & Brass', defaultColor: '#ffd600', defaultLabel: 'BRASS', description: 'Dynamic orchestral brass section' },
   { type: 'synth-lead', name: 'Sawtooth Power Lead', category: 'Synths & Brass', defaultColor: '#ff3d00', defaultLabel: 'SAW LEAD', description: 'Cutting solo synth lead with glide feel' },
@@ -526,6 +538,129 @@ export const MULTI_PATCHES: MultiPatch[] = [
       { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
     ],
   },
+
+  // ─── KORG WORKSTATION CLASSICS ───
+  {
+    id: 'korg-m1-universe',
+    name: 'Korg M1 Universe & Choir',
+    category: 'Korg',
+    description: 'The #1 most famous synth sound in history: M1 Piano 16\' + Ooh-Aah Voice + Universe Bells',
+    layers: [
+      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
+      { type: 'pad-choir', label: 'OOH-AAH', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2 },
+      { type: 'pad-halo', label: 'UNIVERSE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+      { type: 'pad-lush', label: 'ANALOG PAD', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+    ],
+  },
+  {
+    id: 'korg-m1-house-piano',
+    name: 'Korg M1 Piano 16\' House Legend',
+    category: 'Korg',
+    description: 'World-famous 90s dance, rave, and modern gospel punchy piano stack',
+    layers: [
+      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'organ', label: 'ORGAN 2', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15 },
+      { type: 'electric-piano-cp80', label: 'CP80 BITE', color: '#00e676', defaultVolume: 65, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.15 },
+      { type: 'bass', label: 'BASS 1', color: '#00e676', defaultVolume: 60, defaultReverbSend: 0.1, octaveShift: -1, pan: 0 },
+    ],
+  },
+  {
+    id: 'korg-triton-anthem',
+    name: 'Korg Triton 2000s Anthem Lead',
+    category: 'Korg',
+    description: 'Signature 2000s Timbaland/Neptunes hip-hop & pop: Saw Lead + Hyper Pad + Pizz Stabs',
+    layers: [
+      { type: 'synth-lead', label: 'TRITON SAW', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
+      { type: 'korg-triton-pad', label: 'HYPER PAD', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2 },
+      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2 },
+      { type: 'synth-brass', label: 'POWER BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0 },
+    ],
+  },
+  {
+    id: 'korg-triton-fusion-ep',
+    name: 'Korg Triton Classic Fusion EP',
+    category: 'Korg',
+    description: 'Smooth chorused studio electric piano layered with Triton airy atmosphere and crystal vibes',
+    layers: [
+      { type: 'ep-chorus', label: 'TRITON EP', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
+      { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 1, pan: 0 },
+    ],
+  },
+  {
+    id: 'korg-wavestation-vector',
+    name: 'Korg Wavestation Vector Dreams',
+    category: 'Korg',
+    description: 'Iconic 1990 evolving vector synth atmosphere with sweeping motion and air flute',
+    layers: [
+      { type: 'korg-wavestation', label: 'VECTOR PAD', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2 },
+      { type: 'pad-sweep', label: 'WAVESEQUENCE', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.8, octaveShift: -1, pan: 0.2 },
+      { type: 'mellotron-flute', label: 'AIR FLUTE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.9, octaveShift: 1, pan: 0 },
+    ],
+  },
+
+  // ─── reFX NEXUS MODERN ANTHEMS ───
+  {
+    id: 'nexus-7-hills-piano',
+    name: 'reFX Nexus 7 Hills Stadium Piano',
+    category: 'Nexus',
+    description: 'The undisputed king of EDM, pop ballad & anthem pianos: Compressed Grand + Wide Detuned Supersaw Pad',
+    layers: [
+      { type: 'splendid-grand-piano', label: '7 HILLS GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW PAD', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2 },
+      { type: 'dx7-fm', label: 'CHIME ATTACK', color: '#2979ff', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 1, pan: 0.2 },
+      { type: 'pad-halo', label: 'SHIMMER AIR', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+    ],
+  },
+  {
+    id: 'nexus-single-pitted-lead',
+    name: 'reFX Nexus Single Pitted Supersaw',
+    category: 'Nexus',
+    description: 'Massive detuned stadium supersaw lead with stereo unison spread and resonant filter riser',
+    layers: [
+      { type: 'nexus-supersaw', label: 'SUPERSAW LEAD', color: '#ff007f', defaultVolume: 115, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
+      { type: 'pad-polysynth', label: 'POLY UNISON', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2 },
+      { type: 'synth-brass', label: 'MID PUNCH', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: -1, pan: 0.2 },
+      { type: 'pad-sweep', label: 'SWEEP RISER', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+    ],
+  },
+  {
+    id: 'nexus-hollywood-epic-stack',
+    name: 'reFX Nexus Hollywood Epic Brass',
+    category: 'Nexus',
+    description: 'Powerhouse cinematic trailer brass with soaring symphonic strings and choir stabs',
+    layers: [
+      { type: 'nexus-hollywood-brass', label: 'HOLLYWOOD BRASS', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.55, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 1, pan: -0.2 },
+      { type: 'pad-choir', label: 'REQUIEM CHOIR', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
+      { type: 'synth-brass', label: 'SUB BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.4, octaveShift: -1, pan: 0 },
+    ],
+  },
+  {
+    id: 'nexus-dance-bella-pluck',
+    name: 'reFX Nexus Bella Dance Pluck',
+    category: 'Nexus',
+    description: 'Signature punchy percussive EDM dance pluck with crystal vibraphone and floating lush pad',
+    layers: [
+      { type: 'nexus-pluck', label: 'BELLA PLUCK', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
+      { type: 'vibraphone', label: 'MALLET BELL', color: '#00e5ff', defaultVolume: 80, defaultReverbSend: 0.55, octaveShift: 1, pan: 0.2 },
+      { type: 'pad-lush', label: 'FLOAT PAD', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2 },
+      { type: 'pizzicato-strings', label: 'PIZZ ATTACK', color: '#ffd600', defaultVolume: 60, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+    ],
+  },
+  {
+    id: 'nexus-chillout-dreams',
+    name: 'reFX Nexus Chillout Sweep & Air',
+    category: 'Nexus',
+    description: 'Deep resonant filter sweep with celestial choir aahs, shimmer air, and warm electric piano',
+    layers: [
+      { type: 'pad-sweep', label: 'NEXUS SWEEP', color: '#aa00ff', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: 0 },
+      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 75, defaultReverbSend: 0.9, octaveShift: 1, pan: -0.2 },
+      { type: 'electric-piano-wurlitzer', label: 'WARM WURLY', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
+    ],
+  },
 ];
 
 // ─── Engine ───────────────────────────────────────────────────
@@ -827,6 +962,127 @@ export class SynthEngine {
     return { input, output } as unknown as AudioNode;
   }
 
+  private createKorgM1ChorusEffect(): AudioNode | null {
+    if (!this.ctx) return null;
+    const input = this.ctx.createGain();
+    const output = this.ctx.createGain();
+
+    // Iconic M1 EQ presence peak at 3.5kHz
+    const eq = this.ctx.createBiquadFilter();
+    eq.type = 'peaking';
+    eq.frequency.value = 3500;
+    eq.Q.value = 1.6;
+    eq.gain.value = 5.0;
+
+    const dry = this.ctx.createGain();
+    const wet = this.ctx.createGain();
+    dry.gain.value = 0.7;
+    wet.gain.value = 0.65;
+
+    const delay = this.ctx.createDelay();
+    delay.delayTime.value = 0.022;
+    const lfo = this.ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.95;
+    const depth = this.ctx.createGain();
+    depth.gain.value = 0.005;
+    lfo.connect(depth);
+    depth.connect(delay.delayTime);
+    lfo.start();
+
+    input.connect(eq);
+    eq.connect(dry);
+    eq.connect(delay);
+    dry.connect(output);
+    delay.connect(wet);
+    wet.connect(output);
+
+    return { input, output } as unknown as AudioNode;
+  }
+
+  private createNexusSupersawEffect(): AudioNode | null {
+    if (!this.ctx) return null;
+    const input = this.ctx.createGain();
+    const output = this.ctx.createGain();
+
+    // High presence sheen
+    const highShelf = this.ctx.createBiquadFilter();
+    highShelf.type = 'highshelf';
+    highShelf.frequency.value = 4200;
+    highShelf.gain.value = 3.5;
+
+    const dry = this.ctx.createGain();
+    dry.gain.value = 0.65;
+
+    const delay1 = this.ctx.createDelay();
+    delay1.delayTime.value = 0.016;
+    const lfo1 = this.ctx.createOscillator();
+    lfo1.frequency.value = 1.1;
+    const depth1 = this.ctx.createGain();
+    depth1.gain.value = 0.006;
+    lfo1.connect(depth1);
+    depth1.connect(delay1.delayTime);
+    lfo1.start();
+
+    const delay2 = this.ctx.createDelay();
+    delay2.delayTime.value = 0.028;
+    const lfo2 = this.ctx.createOscillator();
+    lfo2.frequency.value = 2.3;
+    const depth2 = this.ctx.createGain();
+    depth2.gain.value = 0.007;
+    lfo2.connect(depth2);
+    depth2.connect(delay2.delayTime);
+    lfo2.start();
+
+    const wet = this.ctx.createGain();
+    wet.gain.value = 0.85;
+
+    input.connect(highShelf);
+    highShelf.connect(dry);
+    highShelf.connect(delay1);
+    highShelf.connect(delay2);
+    dry.connect(output);
+    delay1.connect(wet);
+    delay2.connect(wet);
+    wet.connect(output);
+
+    return { input, output } as unknown as AudioNode;
+  }
+
+  private createNexusPluckEffect(): AudioNode | null {
+    if (!this.ctx) return null;
+    const input = this.ctx.createGain();
+    const output = this.ctx.createGain();
+
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 120;
+
+    const peak = this.ctx.createBiquadFilter();
+    peak.type = 'peaking';
+    peak.frequency.value = 2800;
+    peak.gain.value = 4.0;
+    peak.Q.value = 2.0;
+
+    const delay = this.ctx.createDelay();
+    delay.delayTime.value = 0.045; // 45ms slapback ping-pong
+
+    const dry = this.ctx.createGain();
+    dry.gain.value = 0.8;
+    const wet = this.ctx.createGain();
+    wet.gain.value = 0.45;
+
+    input.connect(hp);
+    hp.connect(peak);
+    peak.connect(dry);
+    peak.connect(delay);
+    dry.connect(output);
+    delay.connect(wet);
+    wet.connect(output);
+
+    return { input, output } as unknown as AudioNode;
+  }
+
   getActiveVoiceCount(): number {
     let count = 0;
     for (const notes of this._playingNotes.values()) {
@@ -895,6 +1151,36 @@ export class SynthEngine {
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'pad_3_polysynth' } as any);
         const junoChorus = this.createRolandChorusEffect();
         if (junoChorus) instrument.output.addInsert(junoChorus as any);
+        break;
+      case 'korg-m1-piano':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'acoustic_grand_piano' } as any);
+        const m1Chorus = this.createKorgM1ChorusEffect();
+        if (m1Chorus) instrument.output.addInsert(m1Chorus as any);
+        break;
+      case 'korg-triton-pad':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'pad_1_new_age' } as any);
+        const tritonChorus = this.createRolandChorusEffect();
+        if (tritonChorus) instrument.output.addInsert(tritonChorus as any);
+        break;
+      case 'korg-wavestation':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'pad_7_halo' } as any);
+        const wsChorus = this.createChorusEffect();
+        if (wsChorus) instrument.output.addInsert(wsChorus as any);
+        break;
+      case 'nexus-supersaw':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'lead_2_sawtooth' } as any);
+        const nexusSawChorus = this.createNexusSupersawEffect();
+        if (nexusSawChorus) instrument.output.addInsert(nexusSawChorus as any);
+        break;
+      case 'nexus-pluck':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'vibraphone' } as any);
+        const pluckMod = this.createNexusPluckEffect();
+        if (pluckMod) instrument.output.addInsert(pluckMod as any);
+        break;
+      case 'nexus-hollywood-brass':
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'brass_section' } as any);
+        const hwChorus = this.createRolandChorusEffect();
+        if (hwChorus) instrument.output.addInsert(hwChorus as any);
         break;
       case 'strings-ensemble':
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'string_ensemble_1' } as any);
