@@ -578,21 +578,24 @@ function App() {
 
           <div className="top-bar-center">
             <div className="lcd-display">
-              {/* Hardware DSP / CPU Load Indicator */}
-              <div className="lcd-status-badge" title="Real-time WebAudio Engine Load">
-                <span 
-                  className="lcd-cpu-dot" 
-                  style={{ 
-                    background: cpuUsage > 75 ? '#ff3d00' : cpuUsage > 45 ? '#ffd600' : '#00e676',
-                    boxShadow: `0 0 5px ${cpuUsage > 75 ? '#ff3d00' : cpuUsage > 45 ? '#ffd600' : '#00e676'}`
-                  }} 
-                />
-                <span className="lcd-cpu-text">CPU {cpuUsage}%</span>
+              {/* LCD Top Header Row: Status, Category, and CPU % */}
+              <div className="lcd-header-row">
+                <span className="lcd-header-left">44.1kHz</span>
+                <span className="lcd-title">{isLoading ? 'LOADING' : currentPatch.category.toUpperCase()}</span>
+                <div className="lcd-status-badge" title="Real-time WebAudio Engine Load">
+                  <span 
+                    className="lcd-cpu-dot" 
+                    style={{ 
+                      background: cpuUsage > 75 ? '#ff3d00' : cpuUsage > 45 ? '#ffd600' : '#00e676',
+                      boxShadow: `0 0 5px ${cpuUsage > 75 ? '#ff3d00' : cpuUsage > 45 ? '#ffd600' : '#00e676'}`
+                    }} 
+                  />
+                  <span className="lcd-cpu-text">CPU {cpuUsage}%</span>
+                </div>
               </div>
 
               {isLoading ? (
                 <>
-                  <span className="lcd-title">LOADING</span>
                   <span className="lcd-value">{currentPatch.name}</span>
                   <div className="lcd-progress-bar">
                     <div className="lcd-progress-fill" style={{ width: `${loadPercent}%` }} />
@@ -601,7 +604,6 @@ function App() {
                 </>
               ) : (
                 <>
-                  <span className="lcd-title">{currentPatch.category.toUpperCase()}</span>
                   <div className="lcd-patch-nav">
                     <button className="lcd-nav-btn" onClick={handlePrevPatch} disabled={(!engineStarted && !isRemoteMode) || isLoading}>◀</button>
                     <span className="lcd-value" style={{ marginTop: 0 }}>{currentPatch.name}</span>
