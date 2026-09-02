@@ -32,8 +32,12 @@ function App() {
   const midiTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [userPatches, setUserPatches] = useState<MultiPatch[]>(() => {
-    const saved = localStorage.getItem('smotif-user-patches');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('smotif-user-patches');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
   const allPatches = [...MULTI_PATCHES, ...userPatches];
 
