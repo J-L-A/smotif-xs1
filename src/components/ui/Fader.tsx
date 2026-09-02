@@ -20,8 +20,9 @@ export const Fader: React.FC<FaderProps> = ({
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const activePointerId = useRef<number | null>(null);
 
-  const percentage = value / 127;
+  const percentage = Math.max(0, Math.min(1, value / 127));
 
   const updateValueFromClientY = useCallback((clientY: number) => {
     if (!trackRef.current) return;
@@ -33,28 +34,34 @@ export const Fader: React.FC<FaderProps> = ({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+    activePointerId.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (_) {}
     setIsDragging(true);
     updateValueFromClientY(e.clientY);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
+    if (activePointerId.current !== e.pointerId) return;
     e.preventDefault();
+    e.stopPropagation();
     updateValueFromClientY(e.clientY);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDragging) {
+    if (activePointerId.current === e.pointerId) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
       } catch (_) {}
+      activePointerId.current = null;
       setIsDragging(false);
     }
   };
 
   return (
-    <div className={`fader-strip ${muted ? 'muted' : ''} ${!loaded ? 'loading' : ''}`}>
+    <div className={`fader-strip ${muted ? 'muted' : ''} ${!loaded ? 'loading' : ''} ${isDragging ? 'touch-active' : ''}`}>
       {/* Label */}
       <div className="fader-label" style={{ color }}>
         {label}

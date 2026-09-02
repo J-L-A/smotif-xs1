@@ -1224,6 +1224,26 @@ body {
 }
 
 /* ═══════════════════════════════════════════
+   TOUCHSCREEN & IPAD TACTILE FEEDBACK
+   ═══════════════════════════════════════════ */
+
+.fader-strip.touch-active {
+  background: rgba(0, 188, 212, 0.06) !important;
+  border-color: rgba(0, 188, 212, 0.4) !important;
+  box-shadow: 0 0 12px rgba(0, 188, 212, 0.2);
+}
+
+.fader-strip.touch-active .fader-thumb {
+  transform: scale(1.06);
+  box-shadow: 0 6px 16px rgba(0, 188, 212, 0.4), 0 0 8px rgba(0, 229, 255, 0.5) !important;
+}
+
+.knob-container.touch-active .knob {
+  transform: scale(1.08);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.6), inset 0 2px 4px rgba(0,0,0,0.4);
+}
+
+/* ═══════════════════════════════════════════
    MASTER SECTION - WHITE SCHEME
    ═══════════════════════════════════════════ */
 

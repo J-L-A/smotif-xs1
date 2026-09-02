@@ -662,12 +662,12 @@ export class SynthEngine {
   }
 
   // Maps the DECAY knob (0-127) to voice release envelope time in seconds:
-  // 0 -> 0.05s (ultra-crisp staccato, stops immediately)
-  // 64 -> 0.45s (standard acoustic piano release)
-  // 127 -> 3.5s (long ambient release)
+  // 0 -> 0.45s (soft natural acoustic damper touch, no clicks)
+  // 64 -> 1.40s (warm worship release)
+  // 127 -> 4.50s (lush ambient tail)
   getVoiceReleaseTime(): number {
     const norm = this._decay / 127;
-    return 0.05 + Math.pow(norm, 1.8) * 3.45;
+    return 0.45 + Math.pow(norm, 1.4) * 4.05;
   }
 
   setReverbDecay(value: number) {
@@ -1199,10 +1199,10 @@ export class SynthEngine {
     const hasSolo = this._layers.some((l) => l.solo);
     const triggered: number[] = [];
     
-    // When sustain is on: allow full worship bloom (3.0s to 8.0s)
-    // When sustain is off: use voice release time directly driven by DECAY knob (0.05s up to 3.5s)
+    // When sustain is on: allow full lush worship bloom (8.0s to 14.0s)
+    // When sustain is off: use soft voice release time driven by DECAY knob (0.45s up to 4.5s)
     const voiceRelease = this._sustain
-      ? Math.max(3.0, 1.0 + (this._decay / 127) * 7.0)
+      ? Math.max(8.0, 5.0 + (this._decay / 127) * 9.0)
       : this.getVoiceReleaseTime();
 
     for (const layer of this._layers) {

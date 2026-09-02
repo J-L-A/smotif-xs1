@@ -11,6 +11,7 @@ interface KnobProps {
 
 export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, size }) => {
   const [isDragging, setIsDragging] = useState(false);
+  const activePointerId = useRef<number | null>(null);
   const startY = useRef(0);
   const startVal = useRef(0);
 
@@ -20,19 +21,24 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+    activePointerId.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (_) {}
     setIsDragging(true);
     startY.current = e.clientY;
     startVal.current = value;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
+    if (activePointerId.current !== e.pointerId) return;
     e.preventDefault();
+    e.stopPropagation();
     const dy = startY.current - e.clientY; // up is positive
     
-    // Sensitivity: 150px drag = full range
-    const delta = (dy / 150) * (max - min);
+    // Sensitivity: 120px drag = full range
+    const delta = (dy / 120) * (max - min);
     let newVal = startVal.current + delta;
     newVal = Math.max(min, Math.min(max, newVal));
     
@@ -40,16 +46,17 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDragging) {
+    if (activePointerId.current === e.pointerId) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
       } catch (_) {}
+      activePointerId.current = null;
       setIsDragging(false);
     }
   };
 
   return (
-    <div className="knob-container" style={{ touchAction: 'none', userSelect: 'none' }}>
+    <div className={`knob-container ${isDragging ? 'touch-active' : ''}`} style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <div 
         className="knob" 
         style={size ? { width: size, height: size } : undefined}
@@ -69,3 +76,4 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
     </div>
   );
 };
+

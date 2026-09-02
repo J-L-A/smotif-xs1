@@ -22,6 +22,8 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 }) => {
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
   const activeRef = useRef<Set<number>>(new Set());
+  const pointerMap = useRef<Map<number, number>>(new Map());
+  const keyboardContainerRef = useRef<HTMLDivElement>(null);
 
   const baseMidi = (startOctave + 1) * 12; // C3 = MIDI 48
 
@@ -39,7 +41,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     engine.noteOff(midi);
   }, []);
 
-  // Keyboard input
+  // Keyboard input (QWERTY)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey) return;
@@ -64,6 +66,49 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     };
   }, [baseMidi, triggerNote, releaseNoteByMidi]);
 
+  // Touch / Pointer Event Handlers for multi-touch and glissando on Touchscreens
+  const getMidiFromPoint = (clientX: number, clientY: number): number | null => {
+    const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+    if (!el) return null;
+    const keyEl = el.closest('[data-midi]') as HTMLElement | null;
+    if (keyEl && keyEl.dataset.midi) {
+      return parseInt(keyEl.dataset.midi, 10);
+    }
+    return null;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const midi = getMidiFromPoint(e.clientX, e.clientY);
+    if (midi !== null) {
+      pointerMap.current.set(e.pointerId, midi);
+      triggerNote(midi);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointerMap.current.has(e.pointerId)) return;
+    e.preventDefault();
+    const currentMidi = pointerMap.current.get(e.pointerId);
+    const newMidi = getMidiFromPoint(e.clientX, e.clientY);
+
+    if (newMidi !== null && newMidi !== currentMidi) {
+      if (currentMidi !== undefined) {
+        releaseNoteByMidi(currentMidi);
+      }
+      pointerMap.current.set(e.pointerId, newMidi);
+      triggerNote(newMidi);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const midi = pointerMap.current.get(e.pointerId);
+    if (midi !== undefined) {
+      releaseNoteByMidi(midi);
+      pointerMap.current.delete(e.pointerId);
+    }
+  };
+
   // Build the keyboard
   const whiteKeys: { midi: number; note: string; octave: number }[] = [];
   const blackKeys: { midi: number; note: string; octave: number; leftPercent: number }[] = [];
@@ -75,7 +120,6 @@ export const Keyboard: React.FC<KeyboardProps> = ({
       const octave = startOctave + o;
 
       if (note.includes('#')) {
-        // Calculate position relative to preceding white key
         const whitesBefore = whiteKeys.length;
         const totalWhites = numOctaves * 7;
         const leftPercent = ((whitesBefore - 0.35) / totalWhites) * 100;
@@ -90,22 +134,33 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   const whiteWidthPercent = 100 / totalWhites;
 
   return (
-    <div className="keyboard-wrapper">
-      <div className="keyboard" style={{ position: 'relative' }}>
+    <div
+      className="keyboard-wrapper"
+      style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+    >
+      <div
+        className="keyboard"
+        ref={keyboardContainerRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        style={{ position: 'relative', touchAction: 'none' }}
+      >
         {/* White keys */}
         {whiteKeys.map((k, idx) => (
           <div
             key={`w-${k.midi}`}
+            data-midi={k.midi}
             className={`key white ${activeNotes.has(k.midi) ? 'active' : ''}`}
             style={{
               position: 'absolute',
               left: `${idx * whiteWidthPercent}%`,
               width: `${whiteWidthPercent}%`,
               height: '100%',
+              touchAction: 'none',
             }}
-            onMouseDown={() => triggerNote(k.midi)}
-            onMouseUp={() => releaseNoteByMidi(k.midi)}
-            onMouseLeave={() => releaseNoteByMidi(k.midi)}
           >
             {k.note === 'C' && (
               <span className="key-label">{k.note}{k.octave}</span>
@@ -117,19 +172,19 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         {blackKeys.map((k) => (
           <div
             key={`b-${k.midi}`}
+            data-midi={k.midi}
             className={`key black ${activeNotes.has(k.midi) ? 'active' : ''}`}
             style={{
               position: 'absolute',
               left: `${k.leftPercent}%`,
               width: `${whiteWidthPercent * 0.6}%`,
               height: '62%',
+              touchAction: 'none',
             }}
-            onMouseDown={(e) => { e.stopPropagation(); triggerNote(k.midi); }}
-            onMouseUp={(e) => { e.stopPropagation(); releaseNoteByMidi(k.midi); }}
-            onMouseLeave={() => releaseNoteByMidi(k.midi)}
           />
         ))}
       </div>
     </div>
   );
 };
+
