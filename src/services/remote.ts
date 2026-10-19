@@ -7,6 +7,10 @@ export type RemoteMessage =
   | { type: 'PING' }
   | { type: 'PONG' }
   | { type: 'METER'; level: number }
+  | { type: 'NOTE_ON'; note: number; velocity?: number }
+  | { type: 'NOTE_OFF'; note: number }
+  | { type: 'PITCH_BEND'; value: number }
+  | { type: 'MOD_WHEEL'; value: number }
   | { type: 'SET_PATCH'; patchId: string }
   | { type: 'SET_LAYER_VOL'; layerIndex: number; volume: number }
   | { type: 'SET_LAYER_REVERB'; layerIndex: number; reverbSend: number }
@@ -15,6 +19,9 @@ export type RemoteMessage =
   | { type: 'SET_MASTER_VOL'; volume: number }
   | { type: 'SET_REVERB_MIX'; mix: number }
   | { type: 'SET_DECAY'; decay: number }
+  | { type: 'SET_PRESENCE'; presence: number }
+  | { type: 'SET_MAXIMIZER'; maximizer: number }
+  | { type: 'SET_HARMONIZER'; harmonizer: number }
   | { type: 'SET_SUSTAIN'; on: boolean }
   | { type: 'SET_TRANSPOSE'; transpose: number }
   | { type: 'TRIGGER_PAD'; key: string; isToggle?: boolean }

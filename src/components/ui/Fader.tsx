@@ -28,7 +28,7 @@ export const Fader: React.FC<FaderProps> = ({
     if (!trackRef.current) return;
     const rect = trackRef.current.getBoundingClientRect();
     const trackHeight = rect.height;
-    const thumbHeight = 30;
+    const thumbHeight = 36;
     const travel = trackHeight - thumbHeight;
     if (travel <= 0) return;
 
@@ -111,7 +111,7 @@ export const Fader: React.FC<FaderProps> = ({
         {/* Smooth Bound-Clamped Fader Thumb */}
         <div
           className="fader-thumb"
-          style={{ bottom: `calc(${percentage} * (100% - 30px))` }}
+          style={{ bottom: `calc(${percentage} * (100% - 36px))` }}
         >
           <div className="fader-thumb-marker" style={{ background: color }} />
           <div className="fader-thumb-grip" />

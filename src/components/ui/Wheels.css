@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════
+   PRO ARTURIA WHITE WHEELS MODULE
+   ═══════════════════════════════════════════ */
+
+.wheels-container {
+  display: flex;
+  gap: 10px;
+  background: linear-gradient(180deg, #fbfaf7 0%, #ebe6dc 100%);
+  padding: 8px 10px 6px 10px;
+  border-radius: 6px;
+  box-shadow: 
+    inset 0 1px 3px rgba(0, 0, 0, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid #dcd7ce;
+  height: 146px;
+  max-height: 150px;
+  width: 84px;
+  min-width: 84px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+}
+
+.wheel-module {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Recessed slot for the wheel */
+.wheel-track {
+  width: 25px;
+  height: 104px;
+  background: linear-gradient(180deg, #1b1d22 0%, #101215 100%);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 
+    inset 0 3px 6px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.5);
+  border: 1px solid #c8c3b8;
+  cursor: ns-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Track interior depth */
+.wheel-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  right: 2px;
+  background: #14161a;
+  border-radius: 2px;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Arturia KeyLab Sculpted Wheel (Milled Aluminum / White-Silver finish) */
+.wheel {
+  width: 21px;
+  height: 80px;
+  background: linear-gradient(180deg, 
+    #b8bcc4 0%, 
+    #dadde2 15%, 
+    #f2f4f7 50%, 
+    #dadde2 85%, 
+    #b8bcc4 100%);
+  border-radius: 2px;
+  position: absolute;
+  box-shadow: 
+    0 6px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 1px #ffffff,
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  border-left: 1px solid #8e949e;
+  border-right: 1px solid #8e949e;
+  transition: transform 0.04s ease-out;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fine-milled tactile grip texture */
+.wheel-texture {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0px, 
+    transparent 2px,
+    rgba(30, 34, 42, 0.35) 2px, 
+    rgba(30, 34, 42, 0.35) 3.5px,
+    rgba(255, 255, 255, 0.35) 3.5px, 
+    rgba(255, 255, 255, 0.35) 4px
+  );
+  border-radius: 2px;
+}
+
+/* Pitch Wheel Illuminated Center Detent Line (Arturia Cyan) */
+.wheel-center-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #00bcd4;
+  transform: translateY(-50%);
+  box-shadow: 0 0 5px rgba(0, 229, 255, 0.85);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Center notch reference marker on bezel */
+.wheel-notch-center {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Mod Wheel Position Pip */
+.wheel-mod-pip {
+  position: absolute;
+  bottom: 6px;
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  background: #00bcd4;
+  box-shadow: 0 0 4px rgba(0, 229, 255, 0.8);
+  border-radius: 1px;
+  z-index: 3;
+  transition: opacity 0.15s;
+}
+
+/* Mod Wheel Active Level Strip */
+.wheel-mod-level-bar {
+  position: absolute;
+  bottom: 0;
+  left: 1px;
+  width: 2px;
+  background: linear-gradient(180deg, #00e5ff 0%, #00acc1 100%);
+  box-shadow: 0 0 4px #00e5ff;
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 4;
+  transition: height 0.04s ease-out;
+}
+
+/* Pro Arturia Hardware Typography */
+.wheel-label {
+  color: #6a717d;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* ═══════════════════════════════════════════
+   DARK SIDE EXPANSION THEME FOR WHEELS
+   ═══════════════════════════════════════════ */
+.dark-side-mode .wheels-container {
+  background: linear-gradient(180deg, #1b1e28 0%, #13151e 100%) !important;
+  border-color: #2a3040 !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+
+.dark-side-mode .wheel-track {
+  background: #0b0d13 !important;
+  border-color: #272c3b !important;
+}
+
+.dark-side-mode .wheel {
+  background: linear-gradient(180deg, #242836 0%, #363c4e 50%, #242836 100%) !important;
+  border-color: #1a1d27 !important;
+}
+
+.dark-side-mode .wheel-label {
+  color: #8892a4 !important;
+}

@@ -29,7 +29,7 @@ export const AmbientPadBar: React.FC<AmbientPadBarProps> = ({
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentKey, setCurrentKey] = useState<DroneKey>('C');
-  const [soundType, setSoundType] = useState<DroneSoundType>('worship-lush');
+  const [soundType, setSoundType] = useState<DroneSoundType>('tws-foundation');
   const [volume, setVolume] = useState(75);
 
   const effectivePlaying = isRemoteMode ? remotePlaying : isPlaying;

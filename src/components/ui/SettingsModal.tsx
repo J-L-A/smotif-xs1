@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { midiManager, type MidiSettings, type VelocityCurve } from '../../audio/midi';
-import { INSTRUMENT_CATALOG } from '../../audio/engine';
+import { INSTRUMENT_CATALOG, engine } from '../../audio/engine';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -23,11 +23,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
+  const [ecoMode, setEcoMode] = useState(() => engine.ecoMode);
+  const [healthStatus, setHealthStatus] = useState(() => engine.getHealthStatus());
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setSettings(midiManager.getSettings());
       setDevices(midiManager.getAvailableDevices());
+      setEcoMode(engine.ecoMode);
+      setHealthStatus(engine.getHealthStatus());
+
+      const timer = setInterval(() => {
+        setHealthStatus(engine.getHealthStatus());
+      }, 1000);
+      return () => clearInterval(timer);
     }
   }, [isOpen]);
 
@@ -118,19 +128,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="modal-header">
           <div className="modal-title-group">
             <div className="modal-title">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: 6 }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: 6 }}>
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              SYSTEM &amp; MIDI SETTINGS
+              Settings
             </div>
-            <div className="modal-subtitle">CONTROLLER MAPPING, LATENCY TUNING &amp; OFFLINE CACHE</div>
+            <div className="modal-subtitle">Audio, MIDI &amp; System Preferences</div>
           </div>
           <div className="modal-header-actions">
             <button
               className={`quick-install-btn ${isStandalone ? 'installed' : ''}`}
               onClick={handleInstallApp}
-              title="Install App for standalone desktop/tablet performance"
+              title="Install App for standalone performance"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -139,7 +149,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </svg>
               <span>{isStandalone ? 'INSTALLED' : 'INSTALL APP'}</span>
             </button>
-            <button className="modal-close-btn" onClick={onClose}>✕</button>
+            <button className="modal-close-btn" onClick={onClose} aria-label="Close Settings">✕</button>
           </div>
         </div>
 
@@ -149,25 +159,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className={`settings-tab-btn ${activeTab === 'midi' ? 'active' : ''}`}
             onClick={() => setActiveTab('midi')}
           >
-            MIDI &amp; CONTROLLERS
+            MIDI
           </button>
           <button
             className={`settings-tab-btn ${activeTab === 'audio' ? 'active' : ''}`}
             onClick={() => setActiveTab('audio')}
           >
-            AUDIO &amp; ENGINE
+            AUDIO
           </button>
           <button
             className={`settings-tab-btn ${activeTab === 'offline' ? 'active' : ''}`}
             onClick={() => setActiveTab('offline')}
           >
-            OFFLINE &amp; STORAGE
+            STORAGE
           </button>
           <button
             className={`settings-tab-btn ${activeTab === 'about' ? 'active' : ''}`}
             onClick={() => setActiveTab('about')}
           >
-            ABOUT &amp; CREDITS
+            ABOUT
           </button>
         </div>
 
@@ -317,6 +327,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="setting-row">
                 <div className="setting-info">
+                  <div className="setting-label">Audio Output Mode</div>
+                  <div className="setting-desc">Toggle between Stereo (wide, spatial) and Mono (centered, punchy) output</div>
+                </div>
+                <div className="setting-control">
+                  <div className="velocity-curve-group">
+                    {(['stereo', 'mono'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        className={`curve-btn ${settings.audioOutputMode === mode ? 'active' : ''}`}
+                        onClick={() => handleUpdate({ audioOutputMode: mode })}
+                      >
+                        {mode.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <div className="setting-info">
                   <div className="setting-label">Audio Engine Latency</div>
                   <div className="setting-desc">Interactive WebAudio processing with direct DAC hardware output</div>
                 </div>
@@ -331,8 +361,144 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="setting-desc">Dynamics glue compressor and high-shelf sheen filter</div>
                 </div>
                 <div className="setting-control">
-                  <span className="badge-pill badge-cyan">ACTIVE (44.1 kHz / 24-bit)</span>
+                  <span className="badge-pill badge-cyan">ACTIVE ({healthStatus.sampleRate ? `${healthStatus.sampleRate / 1000} kHz` : 'Direct DAC'} / 24-bit)</span>
                 </div>
+              </div>
+
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">Master Anti-Clip Limiter</div>
+                  <div className="setting-desc">Fast-attack true peak limiter (-0.8 dBFS ceiling) to prevent digital clipping when combining multiple voices</div>
+                </div>
+                <div className="setting-control">
+                  <div className="velocity-curve-group">
+                    {[true, false].map((active) => (
+                      <button
+                        key={String(active)}
+                        className={`curve-btn ${(settings.limiter ?? true) === active ? 'active' : ''}`}
+                        onClick={() => handleUpdate({ limiter: active })}
+                      >
+                        {active ? 'ON' : 'OFF'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">Dexibell T2L Acoustic Damper Modeling</div>
+                  <div className="setting-desc">Register-dependent acoustic damper release, soundboard sympathetic resonance &amp; continuous half-pedal</div>
+                </div>
+                <div className="setting-control">
+                  <span className="badge-pill badge-green">T2L ACTIVE</span>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">Acoustic Damper &amp; Felt Settle Noise</div>
+                  <div className="setting-desc">Physical sound of 88 dampers lifting and landing onto strings</div>
+                </div>
+                <div className="setting-control">
+                  <div className="velocity-curve-group">
+                    {[true, false].map((active) => (
+                      <button
+                        key={String(active)}
+                        className={`curve-btn ${(settings.damperNoise ?? true) === active ? 'active' : ''}`}
+                        onClick={() => handleUpdate({ damperNoise: active })}
+                      >
+                        {active ? 'ON' : 'OFF'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* System Health & Resource Diagnostics Card */}
+              <div className="install-pwa-card" style={{ marginTop: 12 }}>
+                <div className="install-pwa-header">
+                  <div className="install-pwa-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ color: '#00838f' }}>
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    System Health &amp; Resource Diagnostics
+                  </div>
+                  <span className={`badge-pill ${healthStatus.state === 'running' ? 'badge-green' : 'badge-cyan'}`}>
+                    ● {healthStatus.state.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="diagnostics-grid">
+                  <div className="diag-item">
+                    <span className="diag-label">Active Voices</span>
+                    <span className="diag-val">{healthStatus.activeVoices} / {healthStatus.maxVoices}</span>
+                  </div>
+                  <div className="diag-item">
+                    <span className="diag-label">Sample Rate</span>
+                    <span className="diag-val">{healthStatus.sampleRate} Hz</span>
+                  </div>
+                  <div className="diag-item">
+                    <span className="diag-label">Buffer Latency</span>
+                    <span className="diag-val">~{healthStatus.baseLatencyMs} ms</span>
+                  </div>
+                  <div className="diag-item">
+                    <span className="diag-label">Layers Loaded</span>
+                    <span className="diag-val">{healthStatus.layersLoaded} / {healthStatus.layersCount}</span>
+                  </div>
+                  <div className="diag-item">
+                    <span className="diag-label">Peak Limiter</span>
+                    <span className="diag-val" style={{ color: (settings.limiter ?? true) ? '#00e676' : '#ff9100' }}>
+                      {(settings.limiter ?? true) ? 'ACTIVE (-0.8 dB)' : 'BYPASS'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Eco Mode Toggle */}
+                <div className="diag-control-row">
+                  <div className="setting-info">
+                    <div className="setting-label" style={{ fontSize: 11 }}>Eco Performance Mode (Mobile / Low-Spec)</div>
+                    <div className="setting-desc" style={{ fontSize: 9.5 }}>Caps polyphony to 128 voices &amp; optimizes releases for mobile devices</div>
+                  </div>
+                  <button
+                    className={`curve-btn ${ecoMode ? 'active' : ''}`}
+                    onClick={() => {
+                      const next = !ecoMode;
+                      setEcoMode(next);
+                      engine.setEcoMode(next);
+                    }}
+                    style={{ minWidth: 90 }}
+                  >
+                    {ecoMode ? 'ENABLED' : 'DISABLED'}
+                  </button>
+                </div>
+
+                {/* Reset Audio Engine Button */}
+                <div className="diag-control-row" style={{ borderTop: '1px solid #e6e0d6', paddingTop: 8 }}>
+                  <div className="setting-info">
+                    <div className="setting-label" style={{ fontSize: 11 }}>Emergency Reset Audio Engine</div>
+                    <div className="setting-desc" style={{ fontSize: 9.5 }}>Re-initializes DAC &amp; clears hung voice buffers if browser audio ever glitches</div>
+                  </div>
+                  <button
+                    className="panic-btn"
+                    style={{ width: 'auto', padding: '6px 14px', fontSize: 10 }}
+                    onClick={async () => {
+                      await engine.resetAudioEngine();
+                      setResetMsg('Audio engine reset successfully.');
+                      setTimeout(() => setResetMsg(null), 3000);
+                    }}
+                  >
+                    RESET AUDIO
+                  </button>
+                </div>
+
+                {resetMsg && (
+                  <div className="install-pwa-msg" style={{ color: '#00838f', background: '#e0f7fa', borderColor: '#80deea' }}>
+                    {resetMsg}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -477,6 +643,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 volumeCC: 7,
                 reverbCC: 91,
                 tuningFreq: 440,
+                audioOutputMode: 'stereo',
               });
             }}
           >

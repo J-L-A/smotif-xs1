@@ -3,6 +3,7 @@ import './firebase';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
 import { Keyboard } from './components/Keyboard';
+import { Wheels } from './components/ui/Wheels';
 import { Fader } from './components/ui/Fader';
 import { Knob } from './components/ui/Knob';
 import { VuMeter } from './components/ui/VuMeter';
@@ -12,10 +13,9 @@ import { RemoteModal } from './components/ui/RemoteModal';
 import { RemoteBanner } from './components/ui/RemoteBanner';
 import { AmbientPadBar } from './components/ui/AmbientPadBar';
 import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
+import { DrumMachine } from './components/ui/DrumMachine';
 import { ArpModal } from './components/ui/ArpModal';
-import { DarkSideEdirolStation } from './components/ui/DarkSideEdirolStation';
 import { arpeggiator } from './audio/arpeggiator';
-import { edirolRack } from './audio/edirol';
 import { recorder } from './audio/recorder';
 import { remoteService, type RemoteMessage } from './services/remote';
 import { droneEngine, type DroneKey } from './audio/drone';
@@ -33,6 +33,7 @@ function App() {
   const [midiConnected, setMidiConnected] = useState(false);
   const [midiDevice, setMidiDevice] = useState('');
   const [midiActivity, setMidiActivity] = useState(false);
+  const midiActivityRef = useRef(false);
   const midiTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [userPatches, setUserPatches] = useState<MultiPatch[]>(() => {
@@ -44,6 +45,27 @@ function App() {
     }
   });
   const allPatches = [...MULTI_PATCHES, ...userPatches];
+
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('smotif-favorite-patches');
+      return saved ? JSON.parse(saved) : ['tws-hillsong-grand', 'tws-elevation-shimmer', 'worship-master'];
+    } catch {
+      return ['tws-hillsong-grand', 'tws-elevation-shimmer', 'worship-master'];
+    }
+  });
+
+  const toggleFavorite = useCallback((patchId: string) => {
+    setFavorites((prev) => {
+      const next = prev.includes(patchId) ? prev.filter((id) => id !== patchId) : [...prev, patchId];
+      try {
+        localStorage.setItem('smotif-favorite-patches', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   const [currentPatch, setCurrentPatch] = useState<MultiPatch>(MULTI_PATCHES[0]);
   const [layers, setLayers] = useState<LayerState[]>(() => {
@@ -60,7 +82,10 @@ function App() {
   const [masterVolume, setMasterVolume] = useState(100);
   const [reverbDecay, setReverbDecay] = useState(80);
   const [reverbMix, setReverbMix] = useState(65);
+  const [presence, setPresence] = useState(() => engine.presence);
+  const [maximizer, setMaximizer] = useState(() => engine.maximizer);
   const [sustainOn, setSustainOn] = useState(false);
+  const [limiterOn, setLimiterOn] = useState(() => engine.limiterEnabled);
   const [transpose, setTranspose] = useState(0);
 
   const [isRecording, setIsRecording] = useState(false);
@@ -80,23 +105,8 @@ function App() {
   const [remoteMeterLevel, setRemoteMeterLevel] = useState(0);
   const [cpuUsage, setCpuUsage] = useState(2);
   const [isArpOpen, setIsArpOpen] = useState(false);
+  const [isDrumsOpen, setIsDrumsOpen] = useState(false);
   const [arpActive, setArpActive] = useState(false);
-  const [isDarkSide, setIsDarkSide] = useState(false);
-  const [layerWithSmotif, setLayerWithSmotif] = useState(true);
-
-  const handleToggleDarkSide = () => {
-    const next = !isDarkSide;
-    setIsDarkSide(next);
-    if (next) {
-      edirolRack.setPower(true);
-    }
-  };
-
-  const handleToggleLayerWithSmotif = () => {
-    const next = !layerWithSmotif;
-    setLayerWithSmotif(next);
-    engine.setMuteAllSynthLayers(!next);
-  };
 
   useEffect(() => {
     return arpeggiator.subscribe((state) => {
@@ -106,13 +116,25 @@ function App() {
 
   const checkIsMobile = () => {
     if (typeof window === 'undefined') return false;
-    const isSmallWidth = window.innerWidth < 700;
-    const isSmallLandscape = window.innerHeight < 520 && window.innerWidth < 1000;
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isSmallWidth = window.innerWidth < 640;
+    const isSmallLandscape = isTouch && window.innerHeight < 500 && window.innerWidth < 950;
     return isSmallWidth || isSmallLandscape;
   };
 
   const [isMobilePhone, setIsMobilePhone] = useState(checkIsMobile);
-  const [mobileTab, setMobileTab] = useState<'mixer' | 'keys' | 'pads' | 'patches'>('mixer');
+  const [mobileTab, setMobileTab] = useState<'mixer' | 'keys' | 'pads' | 'patches' | 'drums'>('mixer');
+
+  // Toggle scroll mode when drum machine is open
+  useEffect(() => {
+    const root = document.getElementById('root');
+    if (!root) return;
+    if (isDrumsOpen && !isMobilePhone) {
+      root.classList.add('drums-active');
+    } else {
+      root.classList.remove('drums-active');
+    }
+  }, [isDrumsOpen, isMobilePhone]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -137,7 +159,7 @@ function App() {
 
       const activeVoices = engine.getActiveVoiceCount();
       const baseJitter = delta > 1050 ? (delta - 1000) * 0.05 : 1;
-      const voiceLoad = activeVoices * 2.2;
+      const voiceLoad = activeVoices * 0.6;
       const computed = Math.min(99, Math.max(1, Math.round(baseJitter + voiceLoad + (engineStarted ? 2 : 0))));
       setCpuUsage((prev) => Math.round(prev * 0.65 + computed * 0.35));
     }, 1000);
@@ -183,6 +205,9 @@ function App() {
         masterVolume,
         reverbDecay,
         reverbMix,
+        presence,
+        maximizer,
+        harmonizer: maximizer,
         sustainOn,
         transpose,
         dronePlaying: droneEngine.isPlaying,
@@ -190,7 +215,7 @@ function App() {
         droneVolume: droneEngine.volume,
       },
     });
-  }, [isRemoteMode, currentPatch.id, layers, masterVolume, reverbDecay, reverbMix, sustainOn, transpose]);
+  }, [isRemoteMode, currentPatch.id, layers, masterVolume, reverbDecay, reverbMix, presence, maximizer, sustainOn, transpose]);
 
   const switchPatch = useCallback(async (patch: MultiPatch) => {
     setCurrentPatch(patch);
@@ -236,6 +261,18 @@ function App() {
       case 'SET_DECAY':
         setReverbDecay(msg.decay);
         engine.setDecay(msg.decay);
+        break;
+      case 'SET_PRESENCE':
+        setPresence(msg.presence);
+        engine.setPresence(msg.presence);
+        break;
+      case 'SET_MAXIMIZER':
+        setMaximizer(msg.maximizer);
+        engine.setMaximizer(msg.maximizer);
+        break;
+      case 'SET_HARMONIZER':
+        setMaximizer(msg.harmonizer);
+        engine.setMaximizer(msg.harmonizer);
         break;
       case 'SET_SUSTAIN':
         engine.setSustain(msg.on);
@@ -292,6 +329,9 @@ function App() {
           if (state.masterVolume !== undefined) setMasterVolume(state.masterVolume);
           if (state.reverbDecay !== undefined) setReverbDecay(state.reverbDecay);
           if (state.reverbMix !== undefined) setReverbMix(state.reverbMix);
+          if (state.presence !== undefined) setPresence(state.presence);
+          if (state.maximizer !== undefined) setMaximizer(state.maximizer);
+          else if (state.harmonizer !== undefined) setMaximizer(state.harmonizer);
           if (state.sustainOn !== undefined) setSustainOn(state.sustainOn);
           if (state.transpose !== undefined) setTranspose(state.transpose);
           if (state.dronePlaying !== undefined) setRemotePadPlaying(state.dronePlaying);
@@ -397,6 +437,35 @@ function App() {
     setSessionCode(code);
   };
 
+  const initMidi = useCallback(() => {
+    if (isRemoteMode) return;
+    midiManager.init(
+      (connected, deviceName) => {
+        setMidiConnected(connected);
+        setMidiDevice(deviceName);
+      },
+      () => {
+        if (!midiActivityRef.current) {
+          midiActivityRef.current = true;
+          setMidiActivity(true);
+        }
+        if (midiTimeout.current) clearTimeout(midiTimeout.current);
+        midiTimeout.current = setTimeout(() => {
+          midiActivityRef.current = false;
+          setMidiActivity(false);
+        }, 100);
+      },
+      (on) => {
+        setSustainOn(on);
+      }
+    );
+  }, [isRemoteMode]);
+
+  // Immediately detect and connect to MIDI hardware on page load
+  useEffect(() => {
+    initMidi();
+  }, [initMidi]);
+
   const startEngine = async () => {
     if (isRemoteMode) return;
     setIsLoading(true);
@@ -406,22 +475,18 @@ function App() {
     setIsLoading(false);
     setLayerProgress(new Map());
     setEngineStarted(true);
-
-    midiManager.init(
-      (connected, deviceName) => {
-        setMidiConnected(connected);
-        setMidiDevice(deviceName);
-      },
-      () => {
-        setMidiActivity(true);
-        clearTimeout(midiTimeout.current);
-        midiTimeout.current = setTimeout(() => setMidiActivity(false), 100);
-      },
-      (on) => {
-        setSustainOn(on);
-      }
-    );
+    initMidi();
   };
+
+  // Auto-power on engine if user strikes a physical MIDI key while in standby
+  useEffect(() => {
+    if (isRemoteMode) return;
+    midiManager.setOnFirstNote(() => {
+      if (!engineStarted) {
+        startEngine();
+      }
+    });
+  }, [isRemoteMode, engineStarted]);
 
   const savePatch = useCallback(() => {
     const currentConfigLayers = layers.map((l) => ({
@@ -522,6 +587,24 @@ function App() {
     }
   }, [isRemoteMode]);
 
+  const handlePresence = useCallback((v: number) => {
+    setPresence(v);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_PRESENCE', presence: v });
+    } else {
+      engine.setPresence(v);
+    }
+  }, [isRemoteMode]);
+
+  const handleMaximizer = useCallback((v: number) => {
+    setMaximizer(v);
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'SET_MAXIMIZER', maximizer: v });
+    } else {
+      engine.setMaximizer(v);
+    }
+  }, [isRemoteMode]);
+
   // Compute total loading progress
   const totalLoaded = Array.from(layerProgress.values()).reduce((sum, p) => sum + p.loaded, 0);
   const totalSamples = Array.from(layerProgress.values()).reduce((sum, p) => sum + p.total, 0);
@@ -551,14 +634,32 @@ function App() {
     }
   }, [isRemoteMode, sustainOn]);
 
+  // Limiter toggle handler
+  const handleLimiterToggle = useCallback(() => {
+    const next = engine.toggleLimiter();
+    setLimiterOn(next);
+    midiManager.updateSettings({ limiter: next });
+  }, []);
+
+  // Emergency Panic: Cuts all voices, breaks loops, and silences any stuck notes immediately
+  const handlePanic = useCallback(() => {
+    midiManager.panic();
+    engine.panic();
+  }, []);
+
   const handleRecordToggle = useCallback(() => {
     if (!engineStarted || isRemoteMode) return;
     recorder.toggle();
   }, [engineStarted, isRemoteMode]);
 
-  // Space bar for sustain
+  // Keyboard shortcuts: Space for sustain, ESC for Emergency Panic
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handlePanic();
+        return;
+      }
       if (e.code === 'Space' && !e.repeat && (engineStarted || isRemoteMode)) {
         e.preventDefault();
         if (!sustainOn) {
@@ -580,10 +681,15 @@ function App() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [engineStarted, isRemoteMode, sustainOn, handleSustainToggle]);
+  }, [engineStarted, isRemoteMode, sustainOn, handleSustainToggle, handlePanic]);
 
   // Patch navigation
-  const filteredPatches = allPatches.filter((p) => selectedPatchCategory === 'ALL' || p.category.toUpperCase() === selectedPatchCategory);
+  const filteredPatches = allPatches.filter((p) => {
+    if (selectedPatchCategory === 'FAV') {
+      return favorites.includes(p.id);
+    }
+    return selectedPatchCategory === 'ALL' || p.category.toUpperCase() === selectedPatchCategory;
+  });
   const currentPatchIndex = filteredPatches.findIndex((p) => p.id === currentPatch.id);
 
   const handleNextPatch = useCallback(() => {
@@ -599,7 +705,7 @@ function App() {
   }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
 
   return (
-    <div className={`synth-chassis ${isRemoteMode ? 'remote-touch-mode' : ''} ${isDarkSide ? 'dark-side-mode' : ''}`}>
+    <div className={`synth-chassis ${isRemoteMode ? 'remote-touch-mode' : ''}`}>
       <div className="wood-panel-left" />
       <div className="wood-panel-right" />
 
@@ -620,10 +726,10 @@ function App() {
           <div className="top-bar-left">
             <div className="brand-section">
               <div className="brand-logo-row">
-                <span className="brand-name">{isDarkSide ? 'EDIROL' : 'SMOTIF'}</span>
-                <span className={`model-badge ${isDarkSide ? 'dark-side-badge' : ''}`}>{isDarkSide ? 'HQ-OR' : 'XS 1'}</span>
+                <span className="brand-name">SMOTIF</span>
+                <span className="model-badge">XS 1</span>
               </div>
-              <div className="brand-subtitle">{isDarkSide ? 'ORCHESTRAL EXPANSION v1.2' : 'MULTI-TIMBRAL WORKSTATION'}</div>
+              <div className="brand-subtitle">MULTI-TIMBRAL WORKSTATION</div>
             </div>
           </div>
 
@@ -657,7 +763,18 @@ function App() {
                 <>
                   <div className="lcd-patch-nav">
                     <button className="lcd-nav-btn" onClick={handlePrevPatch} disabled={(!engineStarted && !isRemoteMode) || isLoading}>◀</button>
-                    <span className="lcd-value" style={{ marginTop: 0 }}>{currentPatch.name}</span>
+                    <div className="lcd-patch-name-wrap">
+                      <span className="lcd-value" style={{ marginTop: 0 }}>{currentPatch.name}</span>
+                      <button 
+                        type="button" 
+                        className={`lcd-fav-toggle-btn ${favorites.includes(currentPatch.id) ? 'active' : ''}`}
+                        onClick={() => toggleFavorite(currentPatch.id)}
+                        title={favorites.includes(currentPatch.id) ? 'Favorited (Click to remove)' : 'Add to Favorites'}
+                        aria-label="Toggle favorite"
+                      >
+                        ★
+                      </button>
+                    </div>
                     <button className="lcd-nav-btn" onClick={handleNextPatch} disabled={(!engineStarted && !isRemoteMode) || isLoading}>▶</button>
                   </div>
                   <span className="lcd-hint">{currentPatch.description}</span>
@@ -742,16 +859,15 @@ function App() {
               </button>
             )}
 
-            {/* Dark Side / Edirol Orchestral Toggle Button */}
+            {/* Drum Machine Quick Button */}
             {!isRemoteMode && (
               <button
-                className={`dark-side-toggle-btn ${isDarkSide ? 'active' : ''}`}
-                onClick={handleToggleDarkSide}
-                title={isDarkSide ? 'Return to Light SMOTIF XS 1' : 'Switch to Dark Side: Edirol Orchestral Workstation'}
+                className={`arp-quick-btn ${isDrumsOpen ? 'active' : ''}`}
+                onClick={() => setIsDrumsOpen(!isDrumsOpen)}
+                title="Drum Machine"
               >
-                <span className="dark-side-btn-icon">{isDarkSide ? '☀️' : '🌓'}</span>
-                <span>{isDarkSide ? 'SMOTIF' : 'DARK SIDE'}</span>
-                <span className="dark-side-v12-tag">v1.2</span>
+                <span className="arp-quick-led" />
+                <span>DRUMS</span>
               </button>
             )}
 
@@ -813,32 +929,21 @@ function App() {
                 SOUNDS
               </button>
               <button 
+                className={`mobile-nav-pill ${mobileTab === 'drums' ? 'active' : ''}`} 
+                onClick={(e) => { e.stopPropagation(); setMobileTab('drums'); }}
+              >
+                DRUMS
+              </button>
+              <button 
                 className={`mobile-nav-pill arp-pill ${arpActive ? 'active' : ''}`} 
                 onClick={(e) => { e.stopPropagation(); setIsArpOpen(true); }}
               >
                 ⚡ ARP
               </button>
-              <button 
-                className={`mobile-nav-pill dark-side-pill ${isDarkSide ? 'active' : ''}`} 
-                onClick={(e) => { e.stopPropagation(); handleToggleDarkSide(); }}
-              >
-                {isDarkSide ? '☀️ SMOTIF' : '🌓 DARK'}
-              </button>
+
             </div>
           )}
 
-          {/* Render Dark Side Edirol Station OR Standard SMOTIF Dashboard */}
-          {isDarkSide ? (
-            <DarkSideEdirolStation
-              layerWithSmotif={layerWithSmotif}
-              onToggleLayerWithSmotif={handleToggleLayerWithSmotif}
-              onExitDarkSide={() => {
-                setIsDarkSide(false);
-                engine.setMuteAllSynthLayers(false);
-              }}
-            />
-          ) : (
-            <>
               {/* Middle Row: Patches & Ambient Worship Pads (Shown if desktop/tablet or matching phone tab) */}
               {(!isMobilePhone || mobileTab === 'patches' || mobileTab === 'pads') && (
                 <div className="middle-dashboard-row">
@@ -847,8 +952,10 @@ function App() {
                       allPatches={allPatches}
                       currentPatch={currentPatch}
                       selectedCategory={selectedPatchCategory}
+                      favorites={favorites}
                       onSelectCategory={setSelectedPatchCategory}
                       onSelectPatch={switchPatch}
+                      onToggleFavorite={toggleFavorite}
                       onOpenCustomize={() => setIsCustomizeOpen(true)}
                       onResetPatch={resetPatch}
                       onSavePatch={savePatch}
@@ -878,6 +985,11 @@ function App() {
                     />
                   )}
                 </div>
+              )}
+
+              {/* ═══ Drum Machine (Shown if toggled on desktop/tablet, or drums tab on phone) ═══ */}
+              {((!isMobilePhone && isDrumsOpen) || (isMobilePhone && mobileTab === 'drums')) && (
+                 <DrumMachine engineStarted={engineStarted || isRemoteMode} />
               )}
 
               {/* ═══ Mixer + Controls (Shown if desktop/tablet or mixer tab) ═══ */}
@@ -960,34 +1072,67 @@ function App() {
                       {/* Stereo VU Meter */}
                       <VuMeter remoteLevel={remoteMeterLevel} isRemote={isRemoteMode} />
 
-                      {/* Rotary Knobs */}
-                      <div className="master-knobs">
-                        <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} />
-                        <Knob label="REVERB" min={0} max={127} value={reverbMix} onChange={handleReverbMix} />
-                        <Knob label="DECAY" min={0} max={127} value={reverbDecay} onChange={handleDecay} />
+                      {/* Prominent Master Volume Knob */}
+                      <div className="master-volume-wrap">
+                        <Knob label="VOLUME" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} size={38} />
                       </div>
 
-                      {/* Sustain Button */}
-                      <button
-                        className={`sustain-btn ${sustainOn ? 'active' : ''}`}
-                        onClick={(e) => { e.stopPropagation(); handleSustainToggle(); }}
-                        disabled={!engineStarted && !isRemoteMode}
-                        title="Toggle Sustain Pedal (Large lush worship bloom)"
-                      >
-                        <div className="sustain-led" />
-                        <span>SUSTAIN</span>
-                      </button>
+                      {/* 2x2 Master Control Knobs Matrix */}
+                      <div className="master-knobs-grid">
+                        <div className="grid-knob-cell">
+                          <Knob label="REVERB" min={0} max={127} value={reverbMix} onChange={handleReverbMix} size={32} />
+                        </div>
+                        <div className="grid-knob-cell">
+                          <Knob label="DECAY" min={0} max={127} value={reverbDecay} onChange={handleDecay} size={32} />
+                        </div>
+                        <div className="grid-knob-cell">
+                          <Knob label="PRESENCE" min={0} max={127} value={presence} onChange={handlePresence} size={32} />
+                        </div>
+                        <div className="grid-knob-cell">
+                          <Knob label="MAXIMIZER" min={0} max={127} value={maximizer} onChange={handleMaximizer} size={32} />
+                        </div>
+                      </div>
+
+                      {/* Master Action Switches (Sustain & Limiter - Stacked Vertically) */}
+                      <div className="master-switches-row" style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
+                        <button
+                          className={`sustain-btn ${sustainOn ? 'active' : ''}`}
+                          onClick={(e) => { e.stopPropagation(); handleSustainToggle(); }}
+                          disabled={!engineStarted && !isRemoteMode}
+                          title="Toggle Sustain Pedal (Large lush worship bloom)"
+                        >
+                          <div className="sustain-led" />
+                          <span>SUSTAIN</span>
+                        </button>
+                        <button
+                          className={`sustain-btn limiter-btn ${limiterOn ? 'active' : ''}`}
+                          onClick={(e) => { e.stopPropagation(); handleLimiterToggle(); }}
+                          disabled={!engineStarted && !isRemoteMode}
+                          title="Toggle Master Anti-Clip Limiter (Brickwall true-peak protection)"
+                        >
+                          <div className={`sustain-led ${limiterOn ? 'limiter-led-active' : ''}`} />
+                          <span>LIMITER</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
-            </>
-          )}
 
-          {/* ═══ Keyboard (Host Only — Shown on desktop/tablet or keys tab) ═══ */}
+          {/* ═══ Keyboard & Wheels Dock (Host Only — Shown on desktop/tablet or keys tab) ═══ */}
           {!isRemoteMode && (!isMobilePhone || mobileTab === 'keys') && (
-            <div className="keyboard-container-wrap">
-              <Keyboard startOctave={2} numOctaves={isMobilePhone ? 2 : 4} />
+            <div className="keyboard-container-wrap" style={{ display: 'flex', width: '100%', alignItems: 'flex-end', gap: '12px', marginTop: '8px' }}>
+              {!isMobilePhone && (
+                <div className="wheels-wrapper" style={{ flex: '0 0 84px', width: '84px', minWidth: '84px' }}>
+                  <Wheels
+                    onPitchBend={(v) => engine.setPitchBend(v)}
+                    onModulation={(v) => engine.setModulation(v)}
+                  />
+                </div>
+              )}
+              <div className="keyboard-keys-wrapper" style={{ flex: '1 1 0%', minWidth: 0, width: '100%' }}>
+                <Keyboard startOctave={2} numOctaves={isMobilePhone ? 2 : 4} />
+              </div>
             </div>
           )}
 
@@ -1001,13 +1146,24 @@ function App() {
                 <Knob label="VOL" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} size={34} />
                 <Knob label="REV" min={0} max={127} value={reverbMix} onChange={handleReverbMix} size={34} />
               </div>
-              <button
-                className={`mobile-dock-sustain ${sustainOn ? 'active' : ''}`}
-                onClick={(e) => { e.stopPropagation(); handleSustainToggle(); }}
-                disabled={!engineStarted}
-              >
-                SUSTAIN
-              </button>
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <button
+                  className={`mobile-dock-sustain ${sustainOn ? 'active' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); handleSustainToggle(); }}
+                  disabled={!engineStarted}
+                >
+                  SUSTAIN
+                </button>
+                <button
+                  className={`mobile-dock-sustain ${limiterOn ? 'active' : ''}`}
+                  style={limiterOn ? { borderColor: '#00838f', color: '#00e5ff' } : {}}
+                  onClick={(e) => { e.stopPropagation(); handleLimiterToggle(); }}
+                  disabled={!engineStarted}
+                  title="Toggle Master Anti-Clip Limiter"
+                >
+                  LIMITER
+                </button>
+              </div>
             </div>
           )}
 

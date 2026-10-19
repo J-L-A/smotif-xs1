@@ -40,8 +40,8 @@ export const ArpModal: React.FC<ArpModalProps> = ({ isOpen, onClose }) => {
     { id: 'UP', label: 'UP ▲' },
     { id: 'DOWN', label: 'DOWN ▼' },
     { id: 'UP_DOWN', label: 'UP/DN ▲▼' },
-    { id: 'RANDOM', label: 'RANDOM ⚄' },
-    { id: 'CHORD_PULSE', label: 'CHORD ❖' },
+    { id: 'RANDOM', label: 'RANDOM' },
+    { id: 'CHORD_PULSE', label: 'CHORD' },
   ];
 
   const RATES: ArpRate[] = ['1/8', '1/16', '1/8T', '1/16T'];
@@ -51,7 +51,6 @@ export const ArpModal: React.FC<ArpModalProps> = ({ isOpen, onClose }) => {
       <div className="modal-content arp-modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title-row">
-            <span className="modal-icon">⚡</span>
             <h2>WORKSTATION ARPEGGIATOR</h2>
           </div>
           <button className="modal-close-btn" onClick={onClose}>✕</button>

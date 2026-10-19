@@ -11,7 +11,7 @@ A high-performance, browser-based **Multi-Timbral Stage Synthesizer & Workstatio
 - **4-Layer Multi-Timbral Engine**: Blend up to 4 high-resolution sampled instruments simultaneously with independent volume faders, stereo pan, octave shifting, and Dattorro algorithmic plate reverb send.
 - **30+ Production-Ready Presets**: Spanning Acoustic Grands, Vintage Electric Pianos (Roland MKS-20, RD-1000, Casio CZ-101 Phase Distortion, Celviano, Rhodes 73, Wurlitzer 200A, DX7 FM), Orchestral Strings, Mellotrons, Synth Brass, Drawbar Organs, and Lush Worship Pads.
 - **Ambient Drone Pad Matrix**: 12-key continuous 5th ambient pad generator with 8 textural sound types (*Worship Lush, Celestial Shimmer, Warm Analog, Deep Atmosphere, etc.*) for seamless live transitions.
-- **Zero-Latency Wireless Remote Surface**: Connect an iPad, tablet, or phone via WebRTC DataChannel (P2P). Use your tablet on a music stand to switch patches, adjust faders, and trigger drones while your laptop handles 100% of the audio DSP.
+- **Zero-Latency Wireless Remote Surface**: Connect an iPad, tablet, or phone via MQTT pub-sub (EMQX/HiveMQ). Use your tablet on a music stand to switch patches, adjust faders, and trigger drones while your laptop handles 100% of the audio DSP.
 - **Web MIDI API Integration**: Plug-and-play USB/Bluetooth MIDI keyboard support with dynamic velocity curves (*Linear, Soft, Hard, Fixed*), CC learn/mapping, and panic all-notes-off.
 - **Dynamic Voice Decay & Sustain**: True staccato-to-ambient bloom release control linked to damper pedal and decay parameter.
 - **Progressive Web App (PWA)**: 100% offline standalone capability with IndexedDB soundbank caching.
@@ -22,7 +22,7 @@ A high-performance, browser-based **Multi-Timbral Stage Synthesizer & Workstatio
 
 - **Frontend**: React 19, TypeScript, Vite
 - **Audio DSP**: Web Audio API, `smplr` sample engine, Dattorro Plate Reverb topology
-- **P2P Wireless Link**: WebRTC DataChannels via PeerJS
+- **Wireless Remote Link**: MQTT pub-sub via EMQX/HiveMQ public brokers
 - **Hosting & Infrastructure**: Firebase Hosting (Spark Tier)
 
 ---

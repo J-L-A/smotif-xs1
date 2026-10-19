@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { engine } from '../audio/engine';
 import { arpeggiator } from '../audio/arpeggiator';
+import { remoteService } from '../services/remote';
 
 interface KeyboardProps {
   startOctave?: number;
   numOctaves?: number;
+  isRemote?: boolean;
+  onNoteActivity?: () => void;
 }
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -20,6 +23,8 @@ const QWERTY_MAP: Record<string, number> = {
 export const Keyboard: React.FC<KeyboardProps> = ({
   startOctave = 3,
   numOctaves = 4,
+  isRemote = false,
+  onNoteActivity,
 }) => {
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
   const activeRef = useRef<Set<number>>(new Set());
@@ -28,7 +33,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
   const [octaveShift, setOctaveShift] = useState(0);
   const [responsiveOctaves, setResponsiveOctaves] = useState(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !isRemote) {
       if (window.innerWidth < 640) return 2;
       if (window.innerWidth < 1024) return 3;
     }
@@ -37,6 +42,10 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
   useEffect(() => {
     const handleResize = () => {
+      if (isRemote) {
+        setResponsiveOctaves(numOctaves);
+        return;
+      }
       if (window.innerWidth < 640) {
         setResponsiveOctaves(2);
       } else if (window.innerWidth < 1024) {
@@ -48,7 +57,20 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [numOctaves]);
+  }, [numOctaves, isRemote]);
+
+  // Sync with engine notes (e.g. MIDI controller, arpeggiator)
+  useEffect(() => {
+    if (isRemote) return; // Remote mode receives state differently, or doesn't need this
+    return engine.addNoteListener((note, isOn) => {
+      if (isOn) {
+        activeRef.current.add(note);
+      } else {
+        activeRef.current.delete(note);
+      }
+      setActiveNotes(new Set(activeRef.current));
+    });
+  }, [isRemote]);
 
   const effectiveStartOctave = Math.max(1, Math.min(6, startOctave + octaveShift));
   const baseMidi = (effectiveStartOctave + 1) * 12; // C3 = MIDI 48
@@ -56,22 +78,34 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   const triggerNote = useCallback((midi: number) => {
     if (activeRef.current.has(midi)) return;
     activeRef.current.add(midi);
-    setActiveNotes(new Set(activeRef.current));
+    if (isRemote) {
+      onNoteActivity?.();
+      if (navigator.vibrate) navigator.vibrate(10);
+      remoteService.sendToHost({ type: 'NOTE_ON', note: midi, velocity: 100 });
+      setActiveNotes(new Set(activeRef.current));
+      return;
+    }
     const consumed = arpeggiator.handleNoteOn(midi, 100);
     if (!consumed) {
       engine.noteOn(midi, 100);
     }
-  }, []);
+    setActiveNotes(new Set(activeRef.current));
+  }, [isRemote, onNoteActivity]);
 
   const releaseNoteByMidi = useCallback((midi: number) => {
     if (!activeRef.current.has(midi)) return;
     activeRef.current.delete(midi);
-    setActiveNotes(new Set(activeRef.current));
+    if (isRemote) {
+      remoteService.sendToHost({ type: 'NOTE_OFF', note: midi });
+      setActiveNotes(new Set(activeRef.current));
+      return;
+    }
     const consumed = arpeggiator.handleNoteOff(midi);
     if (!consumed) {
       engine.noteOff(midi);
     }
-  }, []);
+    setActiveNotes(new Set(activeRef.current));
+  }, [isRemote]);
 
   // Keyboard input (QWERTY)
   useEffect(() => {
@@ -141,6 +175,22 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     }
   };
 
+  useEffect(() => {
+    const handleGlobalPointerUp = (e: PointerEvent) => {
+      const midi = pointerMap.current.get(e.pointerId);
+      if (midi !== undefined) {
+        releaseNoteByMidi(midi);
+        pointerMap.current.delete(e.pointerId);
+      }
+    };
+    window.addEventListener('pointerup', handleGlobalPointerUp);
+    window.addEventListener('pointercancel', handleGlobalPointerUp);
+    return () => {
+      window.removeEventListener('pointerup', handleGlobalPointerUp);
+      window.removeEventListener('pointercancel', handleGlobalPointerUp);
+    };
+  }, [releaseNoteByMidi]);
+
   // Build the keyboard
   const whiteKeys: { midi: number; note: string; octave: number }[] = [];
   const blackKeys: { midi: number; note: string; octave: number; leftPercent: number }[] = [];
@@ -168,7 +218,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   return (
     <div
       className="keyboard-wrapper"
-      style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+      style={{ width: '100%', minWidth: '100%', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       {/* Mobile Octave Switcher (shown when keyboard is compact) */}
       {responsiveOctaves < 4 && (
@@ -201,7 +251,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        style={{ position: 'relative', touchAction: 'none' }}
+        style={{ position: 'relative', width: '100%', minWidth: '100%', height: '148px', touchAction: 'none' }}
       >
         {/* White keys */}
         {whiteKeys.map((k, idx) => (

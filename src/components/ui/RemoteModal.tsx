@@ -18,6 +18,10 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [joinCode, setJoinCode] = useState('');
+  // On mobile devices, default to 'join' tab so the user can immediately type the host's code
+  const [mode, setMode] = useState<'join' | 'host'>(() => {
+    return window.innerWidth < 768 ? 'join' : 'host';
+  });
 
   if (!isOpen) return null;
 
@@ -31,8 +35,9 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (joinCode.trim().length >= 6) {
-      window.location.href = `/?remote=true&session=${joinCode.trim().toUpperCase()}`;
+    const cleanCode = joinCode.trim().toUpperCase();
+    if (cleanCode.length >= 4) {
+      window.location.href = `/?remote=true&session=${cleanCode}`;
     }
   };
 
@@ -47,76 +52,135 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
                 <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
                 <line x1="12" y1="18" x2="12.01" y2="18" />
               </svg>
-              WIRELESS TABLET CONTROLLER
+              WIRELESS REMOTE CONTROLLER
             </div>
-            <div className="modal-subtitle">PAIR YOUR TABLET OR PHONE AS A ZERO-LATENCY TOUCH SURFACE</div>
+            <div className="modal-subtitle">PLAY SOUNDS, PADS, KEYS &amp; FADERS WIRELESSLY OVER MULTI-TOUCH</div>
           </div>
           <button className="modal-close-btn" onClick={onClose}>✕</button>
         </div>
 
+        {/* Tab Switcher */}
+        <div className="settings-tabs" style={{ padding: '0 20px', borderBottom: '1px solid #e0dbd3' }}>
+          <button 
+            className={`settings-tab-btn ${mode === 'join' ? 'active' : ''}`}
+            onClick={() => setMode('join')}
+          >
+            📱 USE AS CONTROLLER
+          </button>
+          <button 
+            className={`settings-tab-btn ${mode === 'host' ? 'active' : ''}`}
+            onClick={() => setMode('host')}
+          >
+            💻 HOST PAIRING CODE (QR)
+          </button>
+        </div>
+
         {/* Content */}
-        <div className="remote-modal-body">
-          {/* QR Code Container */}
-          <div className="qr-container-card">
-            <div className="qr-code-wrapper">
-              <QRCodeSVG
-                value={remoteUrl}
-                size={180}
-                level="M"
-                bgColor="#ffffff"
-                fgColor="#1a1a1a"
-                marginSize={2}
-              />
-            </div>
-            <div className="qr-hint">Scan with iPad / Phone camera to pair instantly</div>
-          </div>
-
-          {/* Session Details */}
-          <div className="remote-details-col">
-            <div className="remote-status-card">
-              <div className="remote-status-label">Live Connection Status</div>
-              <div className="remote-status-value">
-                <span className={`badge-pill ${connectedCount > 0 ? 'badge-green' : 'badge-cyan'}`}>
-                  {connectedCount > 0 ? `● ${connectedCount} CONTROLLER CONNECTED` : '○ WAITING FOR TABLET'}
-                </span>
+        <div className="remote-modal-body" style={{ flexDirection: mode === 'join' ? 'column' : undefined }}>
+          {mode === 'join' ? (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="remote-perf-banner" style={{ background: '#e0f7fa', borderColor: '#80deea' }}>
+                <div className="perf-title" style={{ fontSize: '13px' }}>📱 Control SMOTIF from this Phone</div>
+                <div className="perf-desc" style={{ fontSize: '11px', color: '#006064' }}>
+                  Enter the 6-character <strong>Stage Session Code</strong> shown on your computer or host device. Your phone will transform into a zero-latency wireless touch controller playing the computer's sound engine.
+                </div>
               </div>
-            </div>
 
-            <div className="session-code-card">
-              <div className="session-code-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div className="session-code-label">STAGE SESSION CODE</div>
-                <button 
-                  className="regenerate-btn" 
-                  onClick={onRegenerateCode}
-                  title="Generate a fresh session code"
-                  style={{ background: 'none', border: 'none', color: '#00bcd4', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer', padding: 0 }}
-                >
-                  REGENERATE
-                </button>
-              </div>
-              <div className="session-code-digits">{sessionCode}</div>
-              <button className="copy-link-btn" onClick={handleCopy}>
-                {copied ? 'COPIED TO CLIPBOARD' : 'COPY DIRECT LINK'}
-              </button>
-            </div>
-
-            <div className="remote-perf-banner" style={{ marginBottom: 0 }}>
-              <div className="perf-title">Manual Controller Login</div>
-              <form onSubmit={handleJoin} style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label style={{ fontSize: '10.5px', fontWeight: 800, color: '#666', letterSpacing: '0.8px' }}>
+                  COMPUTER'S SESSION CODE:
+                </label>
                 <input 
                   type="text" 
                   value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  placeholder="Enter 6-letter code"
-                  maxLength={6}
-                  style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #ccc', textTransform: 'uppercase', fontSize: '12px', fontWeight: 'bold', textAlign: 'center' }}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="E.G. A9F2B4"
+                  maxLength={10}
+                  autoFocus
+                  style={{
+                    padding: '14px',
+                    borderRadius: '6px',
+                    border: '2px solid #00acc1',
+                    textTransform: 'uppercase',
+                    fontSize: '20px',
+                    fontWeight: '800',
+                    textAlign: 'center',
+                    letterSpacing: '5px',
+                    fontFamily: "'JetBrains Mono', monospace",
+                    background: '#fbfaf8',
+                    color: '#00838f'
+                  }}
                 />
-                <button type="submit" disabled={joinCode.length < 6} style={{ padding: '8px 12px', background: '#00838f', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: 'bold', cursor: joinCode.length < 6 ? 'not-allowed' : 'pointer', opacity: joinCode.length < 6 ? 0.5 : 1 }}>
-                  JOIN
+                <button 
+                  type="submit" 
+                  disabled={joinCode.trim().length < 4}
+                  style={{
+                    padding: '12px 18px',
+                    background: '#00838f',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    fontWeight: '800',
+                    cursor: joinCode.trim().length < 4 ? 'not-allowed' : 'pointer',
+                    opacity: joinCode.trim().length < 4 ? 0.5 : 1,
+                    letterSpacing: '0.8px',
+                    boxShadow: '0 3px 8px rgba(0,131,143,0.3)',
+                    transition: 'all 0.15s'
+                  }}
+                >
+                  CONNECT AS WIRELESS CONTROLLER
                 </button>
               </form>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* QR Code Container */}
+              <div className="qr-container-card">
+                <div className="qr-code-wrapper">
+                  <QRCodeSVG
+                    value={remoteUrl}
+                    size={170}
+                    level="M"
+                    bgColor="#ffffff"
+                    fgColor="#1a1a1a"
+                    marginSize={2}
+                  />
+                </div>
+                <div className="qr-hint">Scan with iPad / Phone camera to pair instantly</div>
+              </div>
+
+              {/* Session Details */}
+              <div className="remote-details-col">
+                <div className="remote-status-card">
+                  <div className="remote-status-label">Live Connection Status</div>
+                  <div className="remote-status-value">
+                    <span className={`badge-pill ${connectedCount > 0 ? 'badge-green' : 'badge-cyan'}`}>
+                      {connectedCount > 0 ? `● ${connectedCount} CONTROLLER CONNECTED` : '○ WAITING FOR CONTROLLER'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="session-code-card">
+                  <div className="session-code-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="session-code-label">STAGE SESSION CODE</div>
+                    <button 
+                      className="regenerate-btn" 
+                      onClick={onRegenerateCode}
+                      title="Generate a fresh session code"
+                      style={{ background: 'none', border: 'none', color: '#00bcd4', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer', padding: 0 }}
+                    >
+                      REGENERATE
+                    </button>
+                  </div>
+                  <div className="session-code-digits">{sessionCode}</div>
+                  <button className="copy-link-btn" onClick={handleCopy}>
+                    {copied ? 'COPIED TO CLIPBOARD' : 'COPY DIRECT LINK'}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}
