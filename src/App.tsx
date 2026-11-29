@@ -879,7 +879,7 @@ function App() {
             {/* Download Desktop App Button — hidden when inside Electron */}
             {!(window as any).electronAPI?.isElectron && (
               <a
-                href="https://github.com/stbs-itdept/smotif-xs1/releases/latest"
+                href="https://github.com/J-L-A/smotif-xs1/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="download-desktop-btn"

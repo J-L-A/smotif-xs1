@@ -562,7 +562,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
                     <a
-                      href="https://github.com/stbs-itdept/smotif-xs1/releases/latest"
+                      href="https://github.com/J-L-A/smotif-xs1/releases/latest"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="windows-app-download-link"
