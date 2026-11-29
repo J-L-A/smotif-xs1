@@ -1183,6 +1183,18 @@ class DrumEngine {
       this.notify();
   }
 
+  stop() {
+      if (this._isPlaying) {
+          this._isPlaying = false;
+          if (this.timerID !== null) {
+              clearTimeout(this.timerID);
+              this.timerID = null;
+          }
+          this.currentStep = 0;
+          this.notify();
+      }
+  }
+
   private nextNote() {
       const secondsPerBeat = 60.0 / this._bpm;
       let stepFactor = 0.5; // standard 16th notes: 0.5 * swingRatio * secondsPerBeat * 0.5

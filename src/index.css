@@ -2772,6 +2772,161 @@ body {
   border-color: #d32f2f;
 }
 
+/* ── Live MIDI Input Monitor ── */
+.midi-monitor-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  background: #0f172a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid #1e293b;
+}
+
+.midi-monitor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.midi-monitor-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+}
+
+.live-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.clear-log-btn {
+  background: transparent;
+  border: 1px solid #334155;
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.clear-log-btn:hover {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.midi-monitor-log {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 140px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+
+.midi-log-empty {
+  color: #64748b;
+  font-size: 10px;
+  padding: 8px 4px;
+  text-align: center;
+  font-style: italic;
+}
+
+.midi-log-row {
+  display: grid;
+  grid-template-columns: 75px 78px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+  border-left: 3px solid transparent;
+}
+
+.midi-log-row.log-type-note-on {
+  border-left-color: #22c55e;
+  color: #f8fafc;
+}
+
+.midi-log-row.log-type-note-off {
+  border-left-color: #64748b;
+  color: #94a3b8;
+}
+
+.midi-log-row.log-type-sustain {
+  border-left-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.midi-log-row.log-type-pitchbend {
+  border-left-color: #f59e0b;
+  color: #fef3c7;
+}
+
+.log-time {
+  color: #64748b;
+  font-size: 9px;
+}
+
+.log-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badge-note-on {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+}
+
+.badge-note-off {
+  background: rgba(100, 116, 139, 0.25);
+  color: #cbd5e1;
+}
+
+.badge-sustain {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}
+
+.badge-cc, .badge-pitchbend, .badge-other {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.log-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-device {
+  color: #64748b;
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
 .badge-pill {
   padding: 3px 8px;
   border-radius: 4px;
@@ -6655,3 +6810,91 @@ body {
   letter-spacing: 0.5px;
 }
 
+
+/* Desktop App Download Button (Top Bar) */
+.download-desktop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #00acc1;
+  background: linear-gradient(180deg, #00bcd4 0%, #00838f 100%);
+  color: #ffffff !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 188, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.download-desktop-btn:hover {
+  background: linear-gradient(180deg, #26c6da 0%, #0097a7 100%);
+  box-shadow: 0 0 12px rgba(0, 188, 212, 0.55);
+  transform: translateY(-1px);
+}
+
+.download-desktop-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Settings Modal Windows Desktop Banner */
+.windows-app-banner {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+  border: 1px solid #7dd3fc;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.windows-app-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.windows-app-banner-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0369a1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.windows-app-banner-desc {
+  font-size: 10px;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.windows-app-download-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #0284c7;
+  color: #ffffff !important;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.3);
+  transition: all 0.15s ease;
+}
+
+.windows-app-download-link:hover {
+  background: #0369a1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(2, 132, 199, 0.4);
+}

@@ -276,7 +276,7 @@ export class RemoteService {
           this.client.publish(topicClientPresence, JSON.stringify({ type: 'LEAVE' }), { qos: 0 });
         }
         this.client.end(true);
-      } catch (_) {}
+      } catch {}
       this.client = null;
     }
     this.connectedRemotes.clear();

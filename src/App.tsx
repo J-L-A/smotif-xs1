@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import './firebase';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
@@ -44,7 +44,7 @@ function App() {
       return [];
     }
   });
-  const allPatches = [...MULTI_PATCHES, ...userPatches];
+  const allPatches = useMemo(() => [...MULTI_PATCHES, ...userPatches], [userPatches]);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -158,11 +158,11 @@ function App() {
       lastTime = now;
 
       const activeVoices = engine.getActiveVoiceCount();
-      const baseJitter = delta > 1050 ? (delta - 1000) * 0.05 : 1;
+      const baseJitter = delta > 2050 ? (delta - 2000) * 0.05 : 1;
       const voiceLoad = activeVoices * 0.6;
       const computed = Math.min(99, Math.max(1, Math.round(baseJitter + voiceLoad + (engineStarted ? 2 : 0))));
       setCpuUsage((prev) => Math.round(prev * 0.65 + computed * 0.35));
-    }, 1000);
+    }, 2000);
     return () => clearInterval(interval);
   }, [engineStarted, isRemoteMode]);
 
@@ -383,7 +383,7 @@ function App() {
         if (level > 0.005) {
           remoteService.sendToRemotes({ type: 'STATE_SYNC', payload: { meterLevel: level } });
         }
-      }, 60);
+      }, 120);
       return () => clearInterval(interval);
     }
   }, [isRemoteMode, remoteConnectedCount, engineStarted]);
@@ -466,7 +466,7 @@ function App() {
     initMidi();
   }, [initMidi]);
 
-  const startEngine = async () => {
+  const startEngine = useCallback(async () => {
     if (isRemoteMode) return;
     setIsLoading(true);
     await engine.init();
@@ -476,7 +476,7 @@ function App() {
     setLayerProgress(new Map());
     setEngineStarted(true);
     initMidi();
-  };
+  }, [isRemoteMode, currentPatch, initMidi]);
 
   // Auto-power on engine if user strikes a physical MIDI key while in standby
   useEffect(() => {
@@ -486,7 +486,7 @@ function App() {
         startEngine();
       }
     });
-  }, [isRemoteMode, engineStarted]);
+  }, [isRemoteMode, engineStarted, startEngine]);
 
   const savePatch = useCallback(() => {
     const currentConfigLayers = layers.map((l) => ({
@@ -825,7 +825,12 @@ function App() {
             )}
 
             {!isRemoteMode && (
-              <div className="midi-status">
+              <div
+                className="midi-status"
+                onClick={() => setIsSettingsOpen(true)}
+                title="Click to open MIDI Settings & Live Event Monitor"
+                style={{ cursor: 'pointer' }}
+              >
                 <div className={`midi-led ${midiConnected ? 'connected' : ''} ${midiActivity ? 'active' : ''}`} />
                 <span className="midi-label">{midiConnected ? midiDevice : 'MIDI'}</span>
               </div>
@@ -869,6 +874,25 @@ function App() {
                 <span className="arp-quick-led" />
                 <span>DRUMS</span>
               </button>
+            )}
+
+            {/* Download Desktop App Button — hidden when inside Electron */}
+            {!(window as any).electronAPI?.isElectron && (
+              <a
+                href="https://github.com/stbs-itdept/smotif-xs1/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="download-desktop-btn"
+                title="Descargar SMOTIF XS1 para Windows — Latencia ultra-baja (WASAPI 5ms) para vivo"
+                aria-label="Download Desktop App"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" style={{ flexShrink: 0 }}>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>PC APP</span>
+              </a>
             )}
 
             {/* Gear Settings Button */}

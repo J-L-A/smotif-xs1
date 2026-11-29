@@ -317,7 +317,7 @@ export class AmbientDroneEngine {
     for (const voice of this.activeVoices) {
       try {
         voice.stop(0.02);
-      } catch (_) {}
+      } catch {}
     }
     this.activeVoices = [];
     if (this.diffuserFeedbackGain && this.ctx) {

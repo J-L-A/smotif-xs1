@@ -190,6 +190,13 @@ class ArpeggiatorEngine {
     this.stepIndex = 0;
   }
 
+  panic() {
+    this.heldNotes = [];
+    this.latchedNotes = [];
+    this.stop();
+    this.notify();
+  }
+
   private restart() {
     this.stop();
     if (this.heldNotes.length > 0 || (this.config.latch && this.latchedNotes.length > 0)) {
@@ -262,3 +269,4 @@ class ArpeggiatorEngine {
 }
 
 export const arpeggiator = new ArpeggiatorEngine();
+engine.registerPanicHandler(() => arpeggiator.panic());

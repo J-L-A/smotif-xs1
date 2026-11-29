@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { midiManager, type MidiSettings, type VelocityCurve } from '../../audio/midi';
+import {
+  midiManager,
+  type MidiSettings,
+  type VelocityCurve,
+  type MidiLogEntry,
+} from '../../audio/midi';
 import { INSTRUMENT_CATALOG, engine } from '../../audio/engine';
 
 interface SettingsModalProps {
@@ -20,45 +25,60 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [devices, setDevices] = useState<{ id: string; name: string }[]>(() => midiManager.getAvailableDevices());
   const [cacheProgress, setCacheProgress] = useState<number | null>(null);
   const [cacheStatus, setCacheStatus] = useState<string>('Ready');
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(() =>
+    typeof window !== 'undefined' ? (window as any).__deferredPrompt : null
+  );
+  const [isStandalone] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true
+      : false
+  );
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [ecoMode, setEcoMode] = useState(() => engine.ecoMode);
   const [healthStatus, setHealthStatus] = useState(() => engine.getHealthStatus());
   const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [midiLog, setMidiLog] = useState<MidiLogEntry[]>(() => midiManager.getMidiLog());
+
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen && !prevIsOpen) {
+    setPrevIsOpen(true);
+    setSettings(midiManager.getSettings());
+    setDevices(midiManager.getAvailableDevices());
+    setEcoMode(engine.ecoMode);
+    setHealthStatus(engine.getHealthStatus());
+    setMidiLog(midiManager.getMidiLog());
+  } else if (!isOpen && prevIsOpen) {
+    setPrevIsOpen(false);
+  }
 
   useEffect(() => {
-    if (isOpen) {
-      setSettings(midiManager.getSettings());
-      setDevices(midiManager.getAvailableDevices());
-      setEcoMode(engine.ecoMode);
-      setHealthStatus(engine.getHealthStatus());
-
-      const timer = setInterval(() => {
-        setHealthStatus(engine.getHealthStatus());
-      }, 1000);
-      return () => clearInterval(timer);
-    }
+    if (!isOpen) return;
+    const unsub = midiManager.subscribeLog((entries) => {
+      setMidiLog(entries);
+    });
+    return unsub;
   }, [isOpen]);
 
   useEffect(() => {
-    const prompt = (window as any).__deferredPrompt;
-    if (prompt) {
-      setInstallPrompt(prompt);
-    }
+    if (!isOpen) return;
+    const timer = setInterval(() => {
+      setHealthStatus(engine.getHealthStatus());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
 
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-    setIsStandalone(standalone);
-
+  useEffect(() => {
     const handleInstallable = () => {
       setInstallPrompt((window as any).__deferredPrompt);
     };
 
     window.addEventListener('pwa-installable', handleInstallable);
+    window.addEventListener('beforeinstallprompt', handleInstallable);
     return () => {
       window.removeEventListener('pwa-installable', handleInstallable);
+      window.removeEventListener('beforeinstallprompt', handleInstallable);
     };
-  }, [isOpen]);
+  }, []);
 
   const handleInstallApp = async () => {
     const activePrompt = installPrompt || (window as any).__deferredPrompt;
@@ -238,6 +258,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
+              {/* Sustain Pedal Polarity (Fix for inverted pedals on Alesis / Yamaha / universal pedals) */}
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">Sustain Pedal Logic &amp; Polarity</div>
+                  <div className="setting-desc">
+                    Invert polarity if your keyboard sustains when your foot is OFF the pedal (very common on Alesis Recital &amp; Yamaha pedals)
+                  </div>
+                </div>
+                <div className="setting-control">
+                  <div className="velocity-curve-group">
+                    <button
+                      className={`curve-btn ${settings.sustainPolarity === 'normal' ? 'active' : ''}`}
+                      onClick={() => handleUpdate({ sustainPolarity: 'normal' })}
+                      title="Normal sustain pedal: Press down to sustain"
+                    >
+                      NORMAL
+                    </button>
+                    <button
+                      className={`curve-btn ${settings.sustainPolarity === 'inverted' ? 'active' : ''}`}
+                      onClick={() => handleUpdate({ sustainPolarity: 'inverted' })}
+                      title="Invert pedal logic: Solves pedal sustaining when released and cutting when pressed"
+                    >
+                      INVERTED ⇄
+                    </button>
+                    <button
+                      className={`curve-btn ${settings.sustainPolarity === 'disabled' ? 'active' : ''}`}
+                      onClick={() => handleUpdate({ sustainPolarity: 'disabled' })}
+                      title="Ignore sustain pedal CC completely (fixes stuck or floating pedal jacks)"
+                    >
+                      OFF
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* CC Mappings */}
               <div className="cc-mapping-grid">
                 <div className="cc-map-card">
@@ -293,10 +348,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
+              {/* Live Real-Time MIDI Monitor */}
+              <div className="midi-monitor-section">
+                <div className="midi-monitor-header">
+                  <div className="midi-monitor-title">
+                    <span className="live-pulse-dot" />
+                    LIVE MIDI INPUT MONITOR
+                  </div>
+                  <button
+                    className="clear-log-btn"
+                    onClick={() => midiManager.clearMidiLog()}
+                    title="Clear MIDI Event Log"
+                  >
+                    CLEAR LOG
+                  </button>
+                </div>
+                <div className="midi-monitor-log">
+                  {midiLog.length === 0 ? (
+                    <div className="midi-log-empty">
+                      Press keys or step on the sustain pedal on your MIDI keyboard to inspect incoming signals in real time...
+                    </div>
+                  ) : (
+                    midiLog.slice(0, 8).map((entry) => (
+                      <div key={entry.id} className={`midi-log-row log-type-${entry.type}`}>
+                        <span className="log-time">{entry.time}</span>
+                        <span className={`log-badge badge-${entry.type}`}>{entry.type.toUpperCase()}</span>
+                        <span className="log-summary">{entry.summary}</span>
+                        <span className="log-device">{entry.device}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
               {/* Panic Button */}
               <div className="panic-bar">
                 <button className="panic-btn" onClick={handlePanic}>
-                  PANIC — ALL NOTES OFF
+                  PANIC — ALL NOTES OFF (ESC)
                 </button>
               </div>
             </div>
@@ -455,6 +543,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </span>
                   </div>
                 </div>
+
+                {/* Windows 11 Ultra-Low Latency Desktop Download */}
+                {!(window as any).electronAPI?.isElectron && (
+                  <div className="windows-app-banner">
+                    <div className="windows-app-banner-info">
+                      <div className="windows-app-banner-title">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                          <rect x="3" y="3" width="8" height="8" rx="1" />
+                          <rect x="13" y="3" width="8" height="8" rx="1" />
+                          <rect x="3" y="13" width="8" height="8" rx="1" />
+                          <rect x="13" y="13" width="8" height="8" rx="1" />
+                        </svg>
+                        <span>App Nativa para Windows 11 (Baja Latencia)</span>
+                      </div>
+                      <div className="windows-app-banner-desc">
+                        Los navegadores en Windows usan WASAPI Shared (~100-300ms). La app de escritorio usa buffer de 256 muestras (~5ms) para ejecución en vivo sin retraso.
+                      </div>
+                    </div>
+                    <a
+                      href="https://github.com/stbs-itdept/smotif-xs1/releases/latest"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="windows-app-download-link"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      <span>Descargar .EXE</span>
+                    </a>
+                  </div>
+                )}
 
                 {/* Eco Mode Toggle */}
                 <div className="diag-control-row">

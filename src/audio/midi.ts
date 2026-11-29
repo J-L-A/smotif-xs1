@@ -2,12 +2,28 @@ import { engine } from './engine';
 import { arpeggiator } from './arpeggiator';
 
 export type VelocityCurve = 'linear' | 'soft' | 'hard' | 'fixed';
+export type SustainPolarity = 'normal' | 'inverted' | 'disabled';
+
+export interface MidiLogEntry {
+  id: string;
+  time: string;
+  type: 'note-on' | 'note-off' | 'sustain' | 'cc' | 'pitchbend' | 'other';
+  device: string;
+  channel: number;
+  note?: number;
+  noteName?: string;
+  velocity?: number;
+  cc?: number;
+  value?: number;
+  summary: string;
+}
 
 export interface MidiSettings {
   selectedDeviceId: string; // 'all' or specific device id
   velocityCurve: VelocityCurve;
   fixedVelocity: number;
   sustainCC: number;
+  sustainPolarity: SustainPolarity;
   modCC: number;
   volumeCC: number;
   reverbCC: number;
@@ -23,6 +39,7 @@ const DEFAULT_SETTINGS: MidiSettings = {
   velocityCurve: 'linear',
   fixedVelocity: 120,
   sustainCC: 64,
+  sustainPolarity: 'normal',
   modCC: 1,
   volumeCC: 7,
   reverbCC: 91,
@@ -145,7 +162,7 @@ export class MidiManager {
       this.settings.selectedDeviceId = 'all';
       try {
         localStorage.setItem('smotif-midi-settings', JSON.stringify(this.settings));
-      } catch (_) {}
+      } catch {}
     }
 
     for (const input of this.midiAccess.inputs.values()) {
@@ -184,11 +201,61 @@ export class MidiManager {
     }
   }
 
-  private runningStatus: number = 0;
+  private runningStatusMap: Map<string, number> = new Map();
+  private midiLog: MidiLogEntry[] = [];
+  private logListeners: Set<(entries: MidiLogEntry[]) => void> = new Set();
+  private noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+  private getNoteName(note: number): string {
+    const oct = Math.floor(note / 12) - 1;
+    const name = this.noteNames[note % 12];
+    return `${name}${oct}`;
+  }
+
+  getMidiLog(): MidiLogEntry[] {
+    return [...this.midiLog];
+  }
+
+  clearMidiLog() {
+    this.midiLog = [];
+    this.notifyLogListeners();
+  }
+
+  subscribeLog(cb: (entries: MidiLogEntry[]) => void): () => void {
+    this.logListeners.add(cb);
+    cb([...this.midiLog]);
+    return () => {
+      this.logListeners.delete(cb);
+    };
+  }
+
+  private notifyLogListeners() {
+    const copy = [...this.midiLog];
+    this.logListeners.forEach((cb) => cb(copy));
+  }
+
+  private addLogEntry(entry: Omit<MidiLogEntry, 'id' | 'time'>) {
+    const now = new Date();
+    const timeStr = `${now.toTimeString().split(' ')[0]}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+    const newEntry: MidiLogEntry = {
+      ...entry,
+      id: `log_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      time: timeStr,
+    };
+    this.midiLog.unshift(newEntry);
+    if (this.midiLog.length > 30) {
+      this.midiLog.pop();
+    }
+    this.notifyLogListeners();
+  }
 
   private handleMidiMessage(event: WebMidi.MIDIMessageEvent) {
     const data = event.data;
     if (!data || data.length === 0) return;
+
+    const deviceName = (event.target as any)?.name || 'MIDI';
+    const deviceId = (event.target as any)?.id || 'default';
+    let runningStatus = this.runningStatusMap.get(deviceId) || 0;
 
     let i = 0;
     while (i < data.length) {
@@ -203,9 +270,10 @@ export class MidiManager {
       }
 
       // 2. System Common / SysEx messages (0xF0 - 0xF7)
-      // Sysex messages reset running status.
+      // SysEx messages reset running status for this device.
       if (status >= 0xf0) {
-        this.runningStatus = 0;
+        runningStatus = 0;
+        this.runningStatusMap.set(deviceId, 0);
         i++;
         while (i < data.length && data[i] < 0x80) {
           i++;
@@ -219,48 +287,69 @@ export class MidiManager {
       // 3. Status Byte vs Running Status
       if (status >= 0x80) {
         // Explicit status byte received: update running status and advance past it
-        this.runningStatus = status;
+        runningStatus = status;
+        this.runningStatusMap.set(deviceId, status);
         data1 = data[i + 1];
         data2 = data[i + 2];
-        i++; // advance past the status byte
+        i++; // advance past status byte
       } else {
         // Data byte received under Running Status!
-        if (this.runningStatus === 0) {
+        if (runningStatus === 0) {
           // Stray data byte with no active running status, skip safely
           i++;
           continue;
         }
-        status = this.runningStatus;
+        status = runningStatus;
         data1 = data[i];
         data2 = data[i + 1];
         // Note: do not advance past a status byte here because none was transmitted
       }
 
       const cmd = status & 0xf0;
+      const channel = (status & 0x0f) + 1;
 
-      // Note On: 0x90 (2 data bytes: note, velocity)
+      // Note On: 0x90 (note, velocity)
       if (cmd === 0x90) {
-        if (data1 !== undefined && data2 !== undefined) {
-          if (data2 > 0) {
-            const vel = this.transformVelocity(data2);
+        if (data1 !== undefined) {
+          const rawVel = data2 !== undefined ? data2 : 0;
+          if (rawVel > 0) {
+            const vel = this.transformVelocity(rawVel);
             const consumed = arpeggiator.handleNoteOn(data1, vel);
             if (!consumed) {
               engine.noteOn(data1, vel);
             }
             this.onFirstNoteCallback?.();
             this.onActivityCallback?.();
+            this.addLogEntry({
+              type: 'note-on',
+              device: deviceName,
+              channel,
+              note: data1,
+              noteName: this.getNoteName(data1),
+              velocity: rawVel,
+              summary: `Note On: ${this.getNoteName(data1)} (${data1}) · Vel ${rawVel}`,
+            });
           } else {
-            // Note On with velocity 0 is Note Off
+            // Note On with velocity 0 is Note Off (standard for Alesis Recital & many digital pianos)
             const consumed = arpeggiator.handleNoteOff(data1);
             if (!consumed) {
               engine.noteOff(data1);
             }
             this.onActivityCallback?.();
+            this.addLogEntry({
+              type: 'note-off',
+              device: deviceName,
+              channel,
+              note: data1,
+              noteName: this.getNoteName(data1),
+              velocity: 0,
+              summary: `Note Off: ${this.getNoteName(data1)} (${data1}) · [Vel 0]`,
+            });
           }
         }
-        i += 2;
+        i += data2 !== undefined ? 2 : 1;
       }
-      // Note Off: 0x80 (2 data bytes: note, release velocity)
+      // Note Off: 0x80 (note, release velocity)
       else if (cmd === 0x80) {
         if (data1 !== undefined) {
           const consumed = arpeggiator.handleNoteOff(data1);
@@ -268,36 +357,92 @@ export class MidiManager {
             engine.noteOff(data1);
           }
           this.onActivityCallback?.();
+          this.addLogEntry({
+            type: 'note-off',
+            device: deviceName,
+            channel,
+            note: data1,
+            noteName: this.getNoteName(data1),
+            velocity: data2 ?? 0,
+            summary: `Note Off: ${this.getNoteName(data1)} (${data1}) · Rel ${data2 ?? 0}`,
+          });
         }
-        i += 2;
+        i += data2 !== undefined ? 2 : 1;
       }
-      // Control Change: 0xB0 (2 data bytes: CC#, value)
+      // Control Change: 0xB0 (CC#, value)
       else if (cmd === 0xb0) {
         if (data1 !== undefined && data2 !== undefined) {
           this.onActivityCallback?.();
           // Sustain Pedal (supports continuous 0-127 half-pedaling and standard on/off)
           if (data1 === this.settings.sustainCC) {
-            engine.setSustain(data2);
-            this.onSustainCallback?.(data2 >= 28);
+            let pedalVal = data2;
+            if (this.settings.sustainPolarity === 'inverted') {
+              pedalVal = 127 - pedalVal;
+            }
+            if (this.settings.sustainPolarity !== 'disabled') {
+              engine.setSustain(pedalVal);
+              this.onSustainCallback?.(pedalVal >= 28);
+            }
+            this.addLogEntry({
+              type: 'sustain',
+              device: deviceName,
+              channel,
+              cc: data1,
+              value: data2,
+              summary: `Sustain CC ${data1}: val=${data2}${this.settings.sustainPolarity === 'inverted' ? ` (inverted -> ${pedalVal})` : ''} · ${pedalVal >= 28 ? 'ENGAGED' : 'RELEASED'}`,
+            });
           }
           // Master Volume CC
           else if (data1 === this.settings.volumeCC) {
             engine.setMasterVolume(data2);
             this.onVolumeCallback?.(data2);
+            this.addLogEntry({
+              type: 'cc',
+              device: deviceName,
+              channel,
+              cc: data1,
+              value: data2,
+              summary: `Master Volume CC ${data1}: ${data2}`,
+            });
           }
           // Reverb Send / Mix CC
           else if (data1 === this.settings.reverbCC) {
             this.onReverbCallback?.(data2);
+            this.addLogEntry({
+              type: 'cc',
+              device: deviceName,
+              channel,
+              cc: data1,
+              value: data2,
+              summary: `Reverb Mix CC ${data1}: ${data2}`,
+            });
           }
           // Modulation Wheel CC
           else if (data1 === this.settings.modCC) {
             engine.setModulation(data2 / 127);
             engine.setReverbMix(data2 / 127);
             this.onReverbCallback?.(data2);
+            this.addLogEntry({
+              type: 'cc',
+              device: deviceName,
+              channel,
+              cc: data1,
+              value: data2,
+              summary: `Mod Wheel CC ${data1}: ${data2}`,
+            });
           }
           // All Notes Off / Panic CC
           else if (data1 === 120 || data1 === 123) {
             this.panic();
+          } else {
+            this.addLogEntry({
+              type: 'cc',
+              device: deviceName,
+              channel,
+              cc: data1,
+              value: data2,
+              summary: `CC ${data1}: ${data2}`,
+            });
           }
         }
         i += 2;
@@ -309,6 +454,13 @@ export class MidiManager {
           const bend = ((data2 << 7) | data1); // 0 to 16383, 8192 is center detent
           const normalized = (bend - 8192) / 8192; // -1.0 to 1.0
           engine.setPitchBend(normalized);
+          this.addLogEntry({
+            type: 'pitchbend',
+            device: deviceName,
+            channel,
+            value: bend,
+            summary: `Pitch Bend: ${bend} (${(normalized * 100).toFixed(0)}%)`,
+          });
         }
         i += 2;
       }
@@ -331,13 +483,19 @@ export class MidiManager {
   }
 
   panic() {
-    this.runningStatus = 0;
+    this.runningStatusMap.clear();
     engine.setSustain(false);
     this.onSustainCallback?.(false);
     for (let note = 0; note <= 127; note++) {
       engine.noteOff(note);
     }
     engine.panic();
+    this.addLogEntry({
+      type: 'other',
+      device: 'System',
+      channel: 1,
+      summary: 'PANIC: All notes killed & sustain released',
+    });
   }
 }
 

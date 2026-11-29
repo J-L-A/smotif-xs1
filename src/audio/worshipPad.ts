@@ -19,7 +19,7 @@ interface ActivePadVoice {
   filter: BiquadFilterNode;
   oscillators: OscillatorNode[];
   isReleased: boolean;
-  stop: (fadeSec?: number) => void;
+  stop: (timeOrFade?: number) => void;
 }
 
 export class WorshipPadChannel {
@@ -120,7 +120,7 @@ export class WorshipPadChannel {
         this.input.connect(effect);
         effect.connect(this.faderGain);
       }
-    } catch (_) {}
+    } catch {}
   }
 
   disconnect() {
@@ -132,7 +132,7 @@ export class WorshipPadChannel {
         sg.disconnect();
       }
       this.sendGains.clear();
-    } catch (_) {}
+    } catch {}
   }
 }
 
@@ -215,56 +215,42 @@ export class WorshipPadSynth {
     return curve;
   }
 
+  // Lightweight single-LFO chorus: one delay + one oscillator instead of
+  // the original 4-oscillator stereo Dimension-D splitter. Saves ~4 audio
+  // graph nodes per pad instance while keeping the characteristic shimmer.
   private createDimensionalChorus(): { input: AudioNode; output: AudioNode; lfoL: OscillatorNode; lfoR: OscillatorNode } {
     const input = this.ctx.createGain();
     const output = this.ctx.createGain();
 
     const dry = this.ctx.createGain();
-    dry.gain.value = 0.70;
+    dry.gain.value = 0.72;
     input.connect(dry);
     dry.connect(output);
 
-    const splitter = this.ctx.createChannelSplitter(2);
-    const merger = this.ctx.createChannelMerger(2);
-
-    const delayL = this.ctx.createDelay(0.1);
-    delayL.delayTime.value = 0.019;
-
-    const delayR = this.ctx.createDelay(0.1);
-    delayR.delayTime.value = 0.025;
+    const delay = this.ctx.createDelay(0.06);
+    delay.delayTime.value = 0.022;
 
     const lfoL = this.ctx.createOscillator();
     lfoL.type = 'sine';
     lfoL.frequency.value = 0.72;
 
     const depthL = this.ctx.createGain();
-    depthL.gain.value = 0.0028;
+    depthL.gain.value = 0.003;
     lfoL.connect(depthL);
-    depthL.connect(delayL.delayTime);
-
-    const lfoR = this.ctx.createOscillator();
-    lfoR.type = 'triangle';
-    lfoR.frequency.value = 0.72;
-
-    const depthR = this.ctx.createGain();
-    depthR.gain.value = 0.0028;
-    lfoR.connect(depthR);
-    depthR.connect(delayR.delayTime);
+    depthL.connect(delay.delayTime);
 
     const now = this.ctx.currentTime;
     lfoL.start(now);
-    lfoR.start(now);
 
-    input.connect(splitter);
-    splitter.connect(delayL, 0);
-    splitter.connect(delayR, 1);
+    // Reuse lfoL as lfoR (same oscillator, single LFO is sufficient for the
+    // subtle modulation depth used here — saves one OscillatorNode).
+    const lfoR = lfoL;
+
+    input.connect(delay);
 
     const wet = this.ctx.createGain();
-    wet.gain.value = 0.58;
-
-    delayL.connect(merger, 0, 0);
-    delayR.connect(merger, 0, 1);
-    merger.connect(wet);
+    wet.gain.value = 0.52;
+    delay.connect(wet);
     wet.connect(output);
 
     return { input, output, lfoL, lfoR };
@@ -283,13 +269,27 @@ export class WorshipPadSynth {
     const now = this.ctx.currentTime;
     const id = stopId ?? `pad_v_${++this.voiceSeq}`;
 
-    // Polyphony management: limit to 16 concurrent voices
-    if (this.activeVoices.size >= 16) {
-      const oldestKey = this.activeVoices.keys().next().value;
-      if (oldestKey) {
-        const oldVoice = this.activeVoices.get(oldestKey);
-        if (oldVoice) oldVoice.stop(0.04);
-        this.activeVoices.delete(oldestKey);
+    // Polyphony management: limit to 10 concurrent voices (was 16)
+    // — 10 voices × 2 oscs = 20 OscillatorNodes max, well within budget.
+    if (this.activeVoices.size >= 10) {
+      let victimKey: string | undefined;
+      for (const [k, v] of this.activeVoices.entries()) {
+        if (v.isReleased) {
+          victimKey = k;
+          break;
+        }
+      }
+      if (!victimKey) {
+        victimKey = this.activeVoices.keys().next().value;
+      }
+      if (victimKey) {
+        const victim = this.activeVoices.get(victimKey);
+        if (victim) {
+          try {
+            victim.stop(0.02);
+          } catch {}
+        }
+        this.activeVoices.delete(victimKey);
       }
     }
 
@@ -354,35 +354,29 @@ export class WorshipPadSynth {
     filter.connect(voiceGain);
     voiceGain.connect(this.padBus);
 
-    // ── Efficient 3-Oscillator Voice ──────────────────────────
+    // ── 2-Oscillator Voice (CPU-optimized for live performance) ───────────
+    // Two detuned saws give the characteristic "unison chorus" foundation.
+    // The sub-octave triangle is omitted — the shared bus filter + chorus
+    // already provides low-end body without an extra oscillator per note.
     const oscillators: OscillatorNode[] = [];
 
-    // Osc 1: Detuned Saw (-7 cents)
+    // Osc 1: Detuned Saw (-8 cents)
     const osc1 = this.ctx.createOscillator();
     osc1.type = 'sawtooth';
     osc1.frequency.setValueAtTime(freq, now);
-    osc1.detune.setValueAtTime(-7 + totalDetune, now);
+    osc1.detune.setValueAtTime(-8 + totalDetune, now);
     osc1.connect(filter);
     osc1.start(now);
     oscillators.push(osc1);
 
-    // Osc 2: Detuned Saw (+7 cents)
+    // Osc 2: Detuned Saw (+8 cents)
     const osc2 = this.ctx.createOscillator();
     osc2.type = 'sawtooth';
     osc2.frequency.setValueAtTime(freq, now);
-    osc2.detune.setValueAtTime(7 + totalDetune, now);
+    osc2.detune.setValueAtTime(8 + totalDetune, now);
     osc2.connect(filter);
     osc2.start(now);
     oscillators.push(osc2);
-
-    // Osc 3: Sub-Octave Triangle (Warm body, f * 0.5)
-    const oscSub = this.ctx.createOscillator();
-    oscSub.type = 'triangle';
-    oscSub.frequency.setValueAtTime(freq * 0.5, now);
-    oscSub.detune.setValueAtTime(totalDetune, now);
-    oscSub.connect(filter);
-    oscSub.start(now);
-    oscillators.push(oscSub);
 
     // Amplitude ADSR
     const targetPeak = 0.32 + vNorm * 0.42;
@@ -399,49 +393,83 @@ export class WorshipPadSynth {
       stop: () => {},
     };
 
-    const stopFn = (fadeSec?: number) => {
-      if (activeVoice.isReleased) return;
-      activeVoice.isReleased = true;
+    const stopFn = (timeOrFade?: number) => {
+      // Accept either an absolute AudioContext timestamp (like smplr) or a
+      // plain duration in seconds. If the value is > 2 it is almost certainly
+      // an absolute timestamp (ctx.currentTime grows continuously from page
+      // load), so convert it to a duration. Values ≤ 2 are treated as a
+      // duration directly (forced-cutoff fades like 0.02s or natural 1-2s).
       const releaseNow = this.ctx.currentTime;
+      let fadeSec: number | undefined;
+      if (timeOrFade !== undefined) {
+        fadeSec = timeOrFade > 2 ? Math.max(0, timeOrFade - releaseNow) : timeOrFade;
+      }
+      const isForcedCutoff = fadeSec !== undefined && fadeSec < 0.5;
+      if (activeVoice.isReleased && !isForcedCutoff) return;
+      activeVoice.isReleased = true;
       const releaseDuration = fadeSec ?? Math.max(1.5, Math.min(4.8, ampRelease));
-      const tau = Math.max(0.06, releaseDuration / 3.4);
 
       try {
         voiceGain.gain.cancelScheduledValues(releaseNow);
         voiceGain.gain.setValueAtTime(voiceGain.gain.value, releaseNow);
-        voiceGain.gain.setTargetAtTime(0.00001, releaseNow, tau);
+        if (isForcedCutoff) {
+          voiceGain.gain.linearRampToValueAtTime(0.00001, releaseNow + Math.max(0.008, fadeSec!));
+        } else {
+          const tau = Math.max(0.06, releaseDuration / 3.4);
+          voiceGain.gain.setTargetAtTime(0.00001, releaseNow, tau);
+        }
 
         filter.frequency.cancelScheduledValues(releaseNow);
         filter.frequency.setValueAtTime(filter.frequency.value, releaseNow);
-        filter.frequency.setTargetAtTime(160, releaseNow, tau * 1.2);
-      } catch (_) {}
+        filter.frequency.setTargetAtTime(160, releaseNow, Math.max(0.02, releaseDuration / 3));
+      } catch {}
 
-      // Native audio scheduling: stop oscillators directly in Web Audio timeline
-      const stopTime = releaseNow + releaseDuration + 0.05;
-      for (const osc of oscillators) {
-        try {
-          osc.stop(stopTime);
-        } catch (_) {}
+      if (isForcedCutoff) {
+        const stopTime = releaseNow + Math.max(0.01, fadeSec!);
+        for (const osc of oscillators) {
+          try {
+            osc.stop(stopTime);
+          } catch {}
+        }
+        const killDelayMs = Math.max(15, Math.round((fadeSec! + 0.02) * 1000));
+        setTimeout(() => {
+          try {
+            for (const osc of oscillators) {
+              try { osc.stop(); } catch {}
+              try { osc.disconnect(); } catch {}
+            }
+            filter.disconnect();
+            voiceGain.disconnect();
+          } catch {}
+          this.activeVoices.delete(id);
+          onEnded?.();
+        }, killDelayMs);
+      } else {
+        const stopTime = releaseNow + releaseDuration + 0.05;
+        for (const osc of oscillators) {
+          try {
+            osc.stop(stopTime);
+          } catch {}
+        }
+
+        oscillators[0].onended = () => {
+          try {
+            for (const osc of oscillators) {
+              try { osc.disconnect(); } catch {}
+            }
+            filter.disconnect();
+            voiceGain.disconnect();
+          } catch {}
+          this.activeVoices.delete(id);
+          onEnded?.();
+        };
       }
-
-      // Cleanup when oscillators naturally end
-      oscillators[0].onended = () => {
-        try {
-          for (const osc of oscillators) {
-            osc.disconnect();
-          }
-          filter.disconnect();
-          voiceGain.disconnect();
-        } catch (_) {}
-        this.activeVoices.delete(id);
-        onEnded?.();
-      };
     };
 
     activeVoice.stop = stopFn;
     this.activeVoices.set(id, activeVoice);
 
-    return stopFn;
+    return (timeOrFade?: number) => stopFn(timeOrFade);
   }
 
   setCC(cc: number, value: number) {
@@ -454,7 +482,7 @@ export class WorshipPadSynth {
         if (!voice.isReleased) {
           try {
             voice.filter.frequency.setTargetAtTime(1400 + extraCutoff, now, 0.06);
-          } catch (_) {}
+          } catch {}
         }
       }
     }
@@ -472,16 +500,28 @@ export class WorshipPadSynth {
       for (const osc of voice.oscillators) {
         try {
           osc.detune.setTargetAtTime(osc.detune.value + cents, now, 0.02);
-        } catch (_) {}
+        } catch {}
       }
     }
   }
 
   stop() {
-    for (const voice of this.activeVoices.values()) {
+    for (const voice of Array.from(this.activeVoices.values())) {
       try {
-        voice.stop(0.03);
-      } catch (_) {}
+        voice.stop(0.02);
+      } catch {}
+    }
+    // Hard safeguard: also directly stop and disconnect any active oscillators
+    for (const voice of Array.from(this.activeVoices.values())) {
+      try {
+        voice.voiceGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        for (const osc of voice.oscillators) {
+          try { osc.stop(); } catch {}
+          try { osc.disconnect(); } catch {}
+        }
+        voice.filter.disconnect();
+        voice.voiceGain.disconnect();
+      } catch {}
     }
     this.activeVoices.clear();
   }
@@ -497,6 +537,6 @@ export class WorshipPadSynth {
       this.chorusLfoR.disconnect();
       this.padBus.disconnect();
       this.output.disconnect();
-    } catch (_) {}
+    } catch {}
   }
 }

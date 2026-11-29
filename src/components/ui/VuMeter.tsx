@@ -20,44 +20,71 @@ export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = fa
     let currentLevel = 0;
     let peakLevel = 0;
     let peakHoldTimer = 0;
+    let lastFrameTime = 0;
+    // Target ~24fps for the VU meter — enough for a smooth needle,
+    // half the cost of 60fps on the audio thread.
+    const FRAME_INTERVAL_MS = 1000 / 24;
 
-    const animate = () => {
+    const animate = (timestamp: number) => {
+      rafRef.current = requestAnimationFrame(animate);
+
+      // Throttle: skip frames to stay near 24fps
+      if (timestamp - lastFrameTime < FRAME_INTERVAL_MS) return;
+      lastFrameTime = timestamp;
+
       let targetLevel = 0;
       if (isRemote) {
         targetLevel = remoteLevelRef.current;
       } else if (engine.isInitialized) {
-        targetLevel = engine.getMasterLevel(); // 0 to 1
+        // Skip the expensive analyser read when already near silence
+        if (currentLevel > 0.005 || peakLevel > 0.005) {
+          targetLevel = engine.getMasterLevel(); // 0 to 1
+        }
       }
+
+      if (!Number.isFinite(targetLevel) || isNaN(targetLevel)) {
+        targetLevel = 0;
+      }
+      targetLevel = Math.max(0, Math.min(1, targetLevel));
 
       // Fast attack, smooth release
       if (targetLevel > currentLevel) {
-        currentLevel += (targetLevel - currentLevel) * 0.45;
+        currentLevel += (targetLevel - currentLevel) * 0.6;
       } else {
-        currentLevel += (targetLevel - currentLevel) * 0.08;
+        currentLevel += (targetLevel - currentLevel) * 0.12;
+      }
+
+      if (!Number.isFinite(currentLevel) || isNaN(currentLevel)) {
+        currentLevel = 0;
       }
 
       // Peak hold logic
       if (currentLevel > peakLevel) {
         peakLevel = currentLevel;
-        peakHoldTimer = 45;
+        peakHoldTimer = 28; // ~1.2s at 24fps
       } else {
         if (peakHoldTimer > 0) {
           peakHoldTimer--;
         } else {
-          peakLevel -= 0.015;
+          peakLevel -= 0.012;
         }
       }
 
+      if (!Number.isFinite(peakLevel) || isNaN(peakLevel)) {
+        peakLevel = 0;
+      }
+
+      const safeLevel = Math.max(0, Math.min(1, currentLevel));
+      const safePeak = Math.max(0, Math.min(1, peakLevel));
+
       if (levelRef.current) {
-        const topInset = 100 - (Math.min(1, currentLevel) * 100);
+        const topInset = 100 - (safeLevel * 100);
         levelRef.current.style.clipPath = `inset(${topInset}% 0 0 0)`;
       }
       if (peakRef.current) {
-        const peakY = 100 - (Math.min(1, peakLevel) * 100);
-        peakRef.current.style.top = `${Math.max(0, peakY)}%`;
+        const peakY = 100 - (safePeak * 100);
+        peakRef.current.style.top = `${peakY}%`;
       }
-
-      rafRef.current = requestAnimationFrame(animate);
     };
 
     rafRef.current = requestAnimationFrame(animate);

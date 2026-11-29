@@ -25,7 +25,7 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
     activePointerId.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch {}
     setIsDragging(true);
     startY.current = e.clientY;
     startVal.current = value;
@@ -49,7 +49,7 @@ export const Knob: React.FC<KnobProps> = ({ label, min, max, value, onChange, si
     if (activePointerId.current === e.pointerId) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch (_) {}
+      } catch {}
       activePointerId.current = null;
       setIsDragging(false);
     }

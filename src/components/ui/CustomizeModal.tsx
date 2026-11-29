@@ -36,24 +36,29 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [isAddingSound, setIsAddingSound] = useState(false);
 
-  // Sync state whenever modal opens
-  React.useEffect(() => {
-    if (isOpen) {
-      setPatchName(currentPatch.name.endsWith('(Custom)') ? currentPatch.name : `${currentPatch.name} (Custom)`);
-      setActiveLayers(
-        engine.layers.map((l) => ({
-          type: l.type,
-          label: l.label,
-          color: l.color,
-          defaultVolume: l.volume,
-          defaultReverbSend: l.reverbSend,
-          octaveShift: l.octaveShift,
-          pan: l.pan,
-        }))
-      );
-      setIsAddingSound(false);
-    }
-  }, [isOpen, currentPatch]);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevPatchId, setPrevPatchId] = useState(currentPatch.id);
+
+  // Sync state whenever modal opens or patch changes without cascading effect renders
+  if ((isOpen && !prevIsOpen) || (isOpen && currentPatch.id !== prevPatchId)) {
+    setPrevIsOpen(isOpen);
+    setPrevPatchId(currentPatch.id);
+    setPatchName(currentPatch.name.endsWith('(Custom)') ? currentPatch.name : `${currentPatch.name} (Custom)`);
+    setActiveLayers(
+      engine.layers.map((l) => ({
+        type: l.type,
+        label: l.label,
+        color: l.color,
+        defaultVolume: l.volume,
+        defaultReverbSend: l.reverbSend,
+        octaveShift: l.octaveShift,
+        pan: l.pan,
+      }))
+    );
+    setIsAddingSound(false);
+  } else if (!isOpen && prevIsOpen) {
+    setPrevIsOpen(false);
+  }
 
   if (!isOpen) return null;
 

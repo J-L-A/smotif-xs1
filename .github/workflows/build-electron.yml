@@ -1,0 +1,92 @@
+name: Build & Release SMOTIF XS1 Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'          # Triggers on: git tag v1.0.1 && git push --tags
+  workflow_dispatch:  # Also allows manual trigger from GitHub UI
+
+permissions:
+  contents: write    # Required to create GitHub Releases
+
+jobs:
+  build-windows:
+    name: 🪟 Windows Installer (.exe)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Vite + Electron
+        run: npx cross-env BUILD_TARGET=electron npx vite build
+        env:
+          NODE_ENV: production
+
+      - name: Package Windows installer
+        run: npx electron-builder --win --config electron-builder.json --publish never
+        env:
+          NODE_ENV: production
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            release/*.exe
+            release/*.yml
+          if-no-files-found: error
+
+  release:
+    name: 🚀 Publish GitHub Release
+    needs: build-windows
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release/
+
+      - name: Get version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "SMOTIF XS1 v${{ steps.version.outputs.VERSION }}"
+          body: |
+            ## 🎹 SMOTIF XS1 — Multi-Timbral Workstation
+
+            ### Descarga para Windows
+            | Archivo | Descripción |
+            |---|---|
+            | `SMOTIF-XS1-Setup-${{ steps.version.outputs.VERSION }}.exe` | **Instalador recomendado** — instala en Program Files con acceso directo en escritorio |
+            | `SMOTIF-XS1-${{ steps.version.outputs.VERSION }}.exe` | Versión portable — solo ejecutar, sin instalar |
+
+            ### ✅ Latencia optimizada para Windows 11
+            Esta versión de escritorio usa WASAPI con buffer de 256 muestras (~5ms), eliminando los 100–300ms de latencia del navegador.
+
+            ### Requisitos
+            - Windows 10/11 (64-bit)
+            - Tarjeta de audio con driver WASAPI (cualquier PC moderno)
+            - Sin instalación de Node.js ni dependencias adicionales
+
+          files: release/*.exe
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

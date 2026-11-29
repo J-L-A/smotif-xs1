@@ -44,7 +44,7 @@ export const Fader: React.FC<FaderProps> = ({
     activePointerId.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch {}
     setIsDragging(true);
     updateValueFromClientY(e.clientY);
   };
@@ -60,7 +60,7 @@ export const Fader: React.FC<FaderProps> = ({
     if (activePointerId.current === e.pointerId) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch (_) {}
+      } catch {}
       activePointerId.current = null;
       setIsDragging(false);
     }

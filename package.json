@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:electron": "cross-env BUILD_TARGET=electron npx tsc -b && cross-env BUILD_TARGET=electron npx vite build && npx electron-builder --config electron-builder.json",
+    "build:win": "cross-env BUILD_TARGET=electron npx tsc -b && cross-env BUILD_TARGET=electron npx vite build && npx electron-builder --win --config electron-builder.json",
+    "build:mac": "cross-env BUILD_TARGET=electron npx tsc -b && cross-env BUILD_TARGET=electron npx vite build && npx electron-builder --mac --config electron-builder.json",
+    "dev:electron": "BUILD_TARGET=electron vite",
+    "preview:electron": "BUILD_TARGET=electron vite preview"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
@@ -26,9 +31,15 @@
     "@types/react-dom": "^19.2.4",
     "@types/webmidi": "^2.1.0",
     "@vitejs/plugin-react": "^6.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "oxlint": "^1.79.0",
     "sharp": "^0.35.4",
     "typescript": "~6.0.2",
-    "vite": "^8.2.2"
-  }
+    "vite": "^8.2.2",
+    "vite-plugin-electron": "^1.2.0",
+    "vite-plugin-electron-renderer": "^1.0.0"
+  },
+  "main": "dist-electron/main.js"
 }

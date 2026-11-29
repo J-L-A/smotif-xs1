@@ -873,6 +873,8 @@ export class SynthEngine {
   private _pedalReleaseTimeout: ReturnType<typeof setTimeout> | null = null;
   private soundboardResonance: BiquadFilterNode | null = null;
   private _ecoMode = false;
+  // Debounce flag for updateSympatheticAcousticBloom — prevents 10+ setTargetAtTime calls per chord
+  private _bloomScheduled = false;
   // Node-creation log, only non-null while instrument.start() is running inside noteOn()
   private _captureLog: { kind: 'src' | 'gain'; node: AudioNode }[] | null = null;
   private _reverbMix = 65 / 127; // REVERB knob (0-1), base level of the reverb return
@@ -888,6 +890,7 @@ export class SynthEngine {
   private maximizerOut: GainNode | null = null;
   private maximizerDry: GainNode | null = null;
   private maximizerWet: GainNode | null = null;
+  private maximizerWetIn: GainNode | null = null;
   private bbeLowDelay: DelayNode | null = null;
   private bbeMidDelay: DelayNode | null = null;
   private bbeLoContourFilter: BiquadFilterNode | null = null;
@@ -915,10 +918,16 @@ export class SynthEngine {
       if (savedMaximizer !== null) {
         this._maximizer = Number(savedMaximizer);
       }
-    } catch (_) {}
+    } catch {}
   }
 
   private noteListeners: Set<(note: number, isOn: boolean) => void> = new Set();
+  private _panicHandlers: Set<() => void> = new Set();
+
+  registerPanicHandler(handler: () => void): () => void {
+    this._panicHandlers.add(handler);
+    return () => { this._panicHandlers.delete(handler); };
+  }
 
   addNoteListener(cb: (note: number, isOn: boolean) => void) {
     this.noteListeners.add(cb);
@@ -949,7 +958,7 @@ export class SynthEngine {
     this.applyLimiterSettings();
     try {
       localStorage.setItem('smotif-limiter-enabled', JSON.stringify(val));
-    } catch (_) {}
+    } catch {}
   }
   toggleLimiter(): boolean {
     this.setLimiterEnabled(!this._limiterEnabled);
@@ -960,7 +969,7 @@ export class SynthEngine {
     this._presence = Math.max(0, Math.min(127, Math.round(val)));
     try {
       localStorage.setItem('smotif-presence', String(this._presence));
-    } catch (_) {}
+    } catch {}
     if (!this.ctx || !this.eqPresence || !this.eqAir) return;
     const now = this.ctx.currentTime;
     const norm = (this._presence - 64) / 64; // -1.0 to +1.0
@@ -975,7 +984,7 @@ export class SynthEngine {
     this._maximizer = Math.max(0, Math.min(127, Math.round(val)));
     try {
       localStorage.setItem('smotif-maximizer', String(this._maximizer));
-    } catch (_) {}
+    } catch {}
 
     if (
       !this.ctx ||
@@ -993,15 +1002,19 @@ export class SynthEngine {
     const norm = this._maximizer / 127; // 0.0 to 1.0
 
     if (this._maximizer === 0) {
-      // Bit-exact bypass: 100% dry, zero delay, zero coloration
+      // Bit-exact true bypass: disconnect wet path input, 100% dry, zero delay, zero coloration, zero DSP
       this.maximizerDry.gain.setTargetAtTime(1.0, now, 0.015);
       this.maximizerWet.gain.setTargetAtTime(0.0, now, 0.015);
+      this.maximizerWetIn?.gain.setTargetAtTime(0.0, now, 0.015);
       this.bbeLoContourFilter.gain.setTargetAtTime(0, now, 0.02);
       this.bbeProcessFilter.gain.setTargetAtTime(0, now, 0.02);
       this.bbeAirFilter.gain.setTargetAtTime(0, now, 0.02);
       this.bbeMidDeBoxFilter.gain.setTargetAtTime(0, now, 0.02);
       return;
     }
+
+    // Active BBE processing: enable wet branch input
+    this.maximizerWetIn?.gain.setTargetAtTime(1.0, now, 0.015);
 
     // Smooth equal-power blend into BBE Sonic Maximizer
     const dryGain = Math.cos(norm * 0.5 * Math.PI);
@@ -1051,6 +1064,11 @@ export class SynthEngine {
   private modFilter: BiquadFilterNode | null = null;
   private _pitchBend = 0; // -1.0 to +1.0
   private _modulation = 0; // 0.0 to 1.0
+  // Shared LFO pool — one set of oscillators for all chorus/shimmer/ensemble effects
+  // Replaces ~12 separate OscillatorNodes that would otherwise run permanently per patch load
+  private _sharedLfo1: OscillatorNode | null = null; // ~0.8 Hz slow chorus
+  private _sharedLfo2: OscillatorNode | null = null; // ~1.6 Hz medium chorus
+  private _sharedLfo3: OscillatorNode | null = null; // ~2.3 Hz fast shimmer
   private activeBufferSources = new Set<AudioBufferSourceNode>();
 
   async init() {
@@ -1058,9 +1076,12 @@ export class SynthEngine {
     // Use lowest-latency AudioContext without forcing 44.1kHz sample rate.
     // On macOS and modern devices, hardware is natively 48kHz; omitting sampleRate
     // eliminates the browser/OS-level resampling buffer (+10ms to +25ms latency penalty).
+    // In Electron (desktop app), use latencyHint: 0 for minimum possible buffer (5–15ms on Windows).
+    // In browser, 'interactive' is safer as 0 may cause glitches on some OS/driver combinations.
+    const isElectron = typeof (window as any).electronAPI !== 'undefined' && (window as any).electronAPI?.isElectron === true;
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     this.ctx = new AudioContextClass({
-      latencyHint: 'interactive',
+      latencyHint: isElectron ? 0 : 'interactive',
     });
 
     // Intercept node creation ONLY while a keyboard voice is being started, so each voice
@@ -1068,23 +1089,22 @@ export class SynthEngine {
     // Drums, damper noise and pads are no longer tracked, so pitch bend doesn't detune them.
     const originalCreateBufferSource = this.ctx.createBufferSource.bind(this.ctx);
     const originalCreateGain = this.ctx.createGain.bind(this.ctx);
-    const self = this;
-    this.ctx.createBufferSource = function () {
+    this.ctx.createBufferSource = () => {
       const source = originalCreateBufferSource();
-      if (self._captureLog) {
-        self._captureLog.push({ kind: 'src', node: source });
-        self.activeBufferSources.add(source);
+      if (this._captureLog) {
+        this._captureLog.push({ kind: 'src', node: source });
+        this.activeBufferSources.add(source);
         const onEnded = () => {
-          self.activeBufferSources.delete(source);
+          this.activeBufferSources.delete(source);
           source.removeEventListener('ended', onEnded);
         };
         source.addEventListener('ended', onEnded);
       }
       return source;
     };
-    this.ctx.createGain = function () {
+    this.ctx.createGain = () => {
       const gain = originalCreateGain();
-      if (self._captureLog) self._captureLog.push({ kind: 'gain', node: gain });
+      if (this._captureLog) this._captureLog.push({ kind: 'gain', node: gain });
       return gain;
     };
 
@@ -1098,9 +1118,9 @@ export class SynthEngine {
     this.synthBus.gain.value = 0.58;
 
     // Real-Time Modulation & Vibrato Stage
-    // Initialized at 0ms delay for zero transient latency when mod wheel is idle
+    // Initialized at 5ms safe baseline delay to prevent buffer underflow and negative delay values
     this.modDelay = this.ctx.createDelay(0.05);
-    this.modDelay.delayTime.value = 0; // 0ms base latency
+    this.modDelay.delayTime.value = 0.005; // 5ms safe baseline delay
 
     this.modLfoGain = this.ctx.createGain();
     this.modLfoGain.gain.value = 0; // Vibrato depth starts at 0
@@ -1111,6 +1131,24 @@ export class SynthEngine {
     this.modLfo.connect(this.modLfoGain);
     this.modLfoGain.connect(this.modDelay.delayTime);
     this.modLfo.start();
+
+    // ─── Shared LFO Pool ─────────────────────────────────────
+    // 3 oscillators shared across ALL chorus/shimmer/ensemble effects in this engine instance.
+    // Saves ~12 OscillatorNodes that would otherwise be created per patch and run permanently.
+    this._sharedLfo1 = this.ctx.createOscillator();
+    this._sharedLfo1.type = 'sine';
+    this._sharedLfo1.frequency.value = 0.8;
+    this._sharedLfo1.start();
+
+    this._sharedLfo2 = this.ctx.createOscillator();
+    this._sharedLfo2.type = 'sine';
+    this._sharedLfo2.frequency.value = 1.6;
+    this._sharedLfo2.start();
+
+    this._sharedLfo3 = this.ctx.createOscillator();
+    this._sharedLfo3.type = 'sine';
+    this._sharedLfo3.frequency.value = 2.3;
+    this._sharedLfo3.start();
 
     // Soundboard Sympathetic Resonance Filter (Dexibell T2L European spruce modeling)
     this.soundboardResonance = this.ctx.createBiquadFilter();
@@ -1187,7 +1225,7 @@ export class SynthEngine {
 
     // Analyser for VU Meter
     this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = 512;
+    this.analyser.fftSize = 256;
     this.analyser.smoothingTimeConstant = 0.8;
     this.analyserData = new Float32Array(this.analyser.frequencyBinCount);
     
@@ -1208,7 +1246,7 @@ export class SynthEngine {
     clipDrive.gain.value = 0.5; // curve spans ±2.0 (+6 dB of over-range)
     const safetyClipper = this.ctx.createWaveShaper();
     safetyClipper.curve = this.createSafetyClipCurve() as any;
-    safetyClipper.oversample = '4x';
+    safetyClipper.oversample = '2x';
 
     this.eqAir.connect(this.limiterNode);
     this.limiterNode.connect(clipDrive);
@@ -1312,6 +1350,16 @@ export class SynthEngine {
   
   private updateSympatheticAcousticBloom() {
     if (!this.ctx || !this.soundboardResonance) return;
+    if (this._bloomScheduled) return;
+    this._bloomScheduled = true;
+    setTimeout(() => {
+      this._bloomScheduled = false;
+      this.applySympatheticAcousticBloom();
+    }, 45);
+  }
+
+  private applySympatheticAcousticBloom() {
+    if (!this.ctx || !this.soundboardResonance) return;
 
     const now = this.ctx.currentTime;
     const activeNoteCount = this._playingNotes.size; // number of physically triggered keys
@@ -1409,7 +1457,7 @@ export class SynthEngine {
 
       src.start(now);
       src.stop(now + duration);
-    } catch (_) {}
+    } catch {}
   }
 
   private playDamperDropNoise() {
@@ -1448,7 +1496,7 @@ export class SynthEngine {
 
       src.start(now);
       src.stop(now + duration);
-    } catch (_) {}
+    } catch {}
   }
 
   /**
@@ -1622,18 +1670,18 @@ export class SynthEngine {
     if (!this.ctx) return;
     
     const now = this.ctx.currentTime;
-    // Smoothly update vibrato depth (up to 2.4ms peak delay modulation for audible, musical vibrato)
-    const vibratoDepth = this._modulation * 0.0024;
+    // Smoothly update vibrato depth (up to 2.2ms peak delay modulation for audible, musical vibrato)
+    const vibratoDepth = this._modulation * 0.0022;
 
     if (this._modulation > 0) {
-      // Dynamic buffer: only open delay buffer when vibrato is actively engaged
-      const baseDelay = Math.max(0.002, vibratoDepth * 1.25);
+      // Safe base delay ensures delayTime (base + LFO) is always >= 2.8ms, preventing negative values
+      const baseDelay = 0.005;
       this.modDelay?.delayTime.setTargetAtTime(baseDelay, now, 0.02);
       this.modLfoGain?.gain.setTargetAtTime(vibratoDepth, now, 0.03);
     } else {
-      // Return to pure 0ms delay for zero-latency acoustic transients
+      // Return to baseline 5ms delay with 0 vibrato depth
       this.modLfoGain?.gain.setTargetAtTime(0, now, 0.02);
-      this.modDelay?.delayTime.setTargetAtTime(0, now, 0.02);
+      this.modDelay?.delayTime.setTargetAtTime(0.005, now, 0.02);
     }
 
     // Filter shimmer (subtle high-end presence response)
@@ -1660,7 +1708,7 @@ export class SynthEngine {
           } else if (src.playbackRate) {
             src.playbackRate.setTargetAtTime(Math.pow(2, cents / 1200), now, 0.006);
           }
-        } catch (_) {}
+        } catch {}
       }
     }
 
@@ -1703,16 +1751,22 @@ export class SynthEngine {
     this.analyser.getFloatTimeDomainData(this.analyserData as any);
     
     let sum = 0;
+    let validSamples = 0;
     for (let i = 0; i < this.analyserData.length; i++) {
       const v = this.analyserData[i];
-      sum += v * v;
+      if (Number.isFinite(v)) {
+        sum += v * v;
+        validSamples++;
+      }
     }
-    const rms = Math.sqrt(sum / this.analyserData.length);
+    if (validSamples === 0) return 0;
+    const rms = Math.sqrt(sum / validSamples);
+    if (!Number.isFinite(rms)) return 0;
     
     // Convert to a 0-1 scale roughly mapped to typical volume
     // An RMS of 0.25 is quite loud in this setup.
-    const level = Math.min(1, rms * 4);
-    return level;
+    const level = Math.min(1, Math.max(0, rms * 4));
+    return Number.isFinite(level) ? level : 0;
   }
 
   // ─── BBE Sound Maximizer DSP (BB2 / 882i Sonic Maximizer) ────
@@ -1745,6 +1799,12 @@ export class SynthEngine {
     this.maximizerDry.connect(this.maximizerOut);
 
     // 2. BBE Wet Path: 3-band phase-aligned crossover network
+    // Gated by maximizerWetIn so when _maximizer === 0 (default), all crossover
+    // filters, delays, and waveshaper receive silence and consume zero audio thread DSP.
+    this.maximizerWetIn = this.ctx.createGain();
+    this.maximizerWetIn.gain.value = 0.0;
+    this.maximizerIn.connect(this.maximizerWetIn);
+
     this.maximizerWet = this.ctx.createGain();
     this.maximizerWet.gain.value = 0.0;
 
@@ -1765,7 +1825,7 @@ export class SynthEngine {
     this.bbeLoContourFilter.frequency.value = 55;
     this.bbeLoContourFilter.gain.value = 0;
 
-    this.maximizerIn.connect(lowCrossover);
+    this.maximizerWetIn.connect(lowCrossover);
     lowCrossover.connect(this.bbeLowDelay);
     this.bbeLowDelay.connect(this.bbeLoContourFilter);
     this.bbeLoContourFilter.connect(this.maximizerWet);
@@ -1792,7 +1852,7 @@ export class SynthEngine {
     this.bbeMidDeBoxFilter.Q.value = 1.0;
     this.bbeMidDeBoxFilter.gain.value = 0;
 
-    this.maximizerIn.connect(midLowCut);
+    this.maximizerWetIn.connect(midLowCut);
     midLowCut.connect(midHighCut);
     midHighCut.connect(this.bbeMidDelay);
     this.bbeMidDelay.connect(this.bbeMidDeBoxFilter);
@@ -1823,7 +1883,7 @@ export class SynthEngine {
     exciterShaper.curve = this.createBbeHarmonicCurve(513) as any;
     exciterShaper.oversample = '2x';
 
-    this.maximizerIn.connect(highCrossover);
+    this.maximizerWetIn.connect(highCrossover);
     highCrossover.connect(this.bbeProcessFilter);
     this.bbeProcessFilter.connect(this.bbeAirFilter);
     this.bbeAirFilter.connect(exciterShaper);
@@ -1857,16 +1917,10 @@ export class SynthEngine {
     const delay = this.ctx.createDelay();
     delay.delayTime.value = 0.03; // 30ms base delay
     
-    const lfo = this.ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = 1.5; // 1.5Hz modulation rate
-    
     const depth = this.ctx.createGain();
     depth.gain.value = 0.005; // 5ms modulation depth
-    
-    lfo.connect(depth);
+    this._sharedLfo2?.connect(depth);
     depth.connect(delay.delayTime);
-    lfo.start();
     
     // Add a bit of feedback for a richer chorus
     const feedback = this.ctx.createGain();
@@ -1898,25 +1952,18 @@ export class SynthEngine {
     
     const delay1 = this.ctx.createDelay();
     delay1.delayTime.value = 0.025;
-    const lfo1 = this.ctx.createOscillator();
-    lfo1.type = 'sine';
-    lfo1.frequency.value = 0.8;
+    // Shared LFOs: lfo1≈0.8Hz, lfo2≈1.6Hz — no extra oscillators per patch
     const depth1 = this.ctx.createGain();
     depth1.gain.value = 0.006;
-    lfo1.connect(depth1);
+    this._sharedLfo1?.connect(depth1);
     depth1.connect(delay1.delayTime);
-    lfo1.start();
     
     const delay2 = this.ctx.createDelay();
     delay2.delayTime.value = 0.035;
-    const lfo2 = this.ctx.createOscillator();
-    lfo2.type = 'triangle';
-    lfo2.frequency.value = 1.6;
     const depth2 = this.ctx.createGain();
     depth2.gain.value = 0.004;
-    lfo2.connect(depth2);
+    this._sharedLfo2?.connect(depth2);
     depth2.connect(delay2.delayTime);
-    lfo2.start();
     
     input.connect(delay1);
     input.connect(delay2);
@@ -1943,14 +1990,11 @@ export class SynthEngine {
     const delay = this.ctx.createDelay();
     delay.delayTime.value = 0.015;
     
-    const lfo = this.ctx.createOscillator();
-    lfo.type = 'sawtooth';
-    lfo.frequency.value = 2.8;
+    // Shared LFO pool (~2.3Hz close enough for Casio phase mod)
     const depth = this.ctx.createGain();
     depth.gain.value = 0.003;
-    lfo.connect(depth);
+    this._sharedLfo3?.connect(depth);
     depth.connect(delay.delayTime);
-    lfo.start();
     
     const wet = this.ctx.createGain();
     wet.gain.value = 0.55;
@@ -1983,14 +2027,10 @@ export class SynthEngine {
 
     const delay = this.ctx.createDelay();
     delay.delayTime.value = 0.022;
-    const lfo = this.ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = 0.95;
     const depth = this.ctx.createGain();
     depth.gain.value = 0.005;
-    lfo.connect(depth);
+    this._sharedLfo1?.connect(depth);
     depth.connect(delay.delayTime);
-    lfo.start();
 
     input.connect(eq);
     eq.connect(dry);
@@ -2018,23 +2058,17 @@ export class SynthEngine {
 
     const delay1 = this.ctx.createDelay();
     delay1.delayTime.value = 0.016;
-    const lfo1 = this.ctx.createOscillator();
-    lfo1.frequency.value = 1.1;
     const depth1 = this.ctx.createGain();
     depth1.gain.value = 0.006;
-    lfo1.connect(depth1);
+    this._sharedLfo1?.connect(depth1);
     depth1.connect(delay1.delayTime);
-    lfo1.start();
 
     const delay2 = this.ctx.createDelay();
     delay2.delayTime.value = 0.028;
-    const lfo2 = this.ctx.createOscillator();
-    lfo2.frequency.value = 2.3;
     const depth2 = this.ctx.createGain();
     depth2.gain.value = 0.007;
-    lfo2.connect(depth2);
+    this._sharedLfo3?.connect(depth2);
     depth2.connect(delay2.delayTime);
-    lfo2.start();
 
     const wet = this.ctx.createGain();
     wet.gain.value = 0.85;
@@ -2108,23 +2142,18 @@ export class SynthEngine {
     // Shimmer stereo delay lines with subtle feedback
     const delay1 = this.ctx.createDelay();
     delay1.delayTime.value = 0.055;
-    const lfo1 = this.ctx.createOscillator();
-    lfo1.frequency.value = 1.2;
+    // Shared LFOs: lfo1≈0.8Hz, lfo2≈1.6Hz for shimmer modulation
     const depth1 = this.ctx.createGain();
     depth1.gain.value = 0.005;
-    lfo1.connect(depth1);
+    this._sharedLfo1?.connect(depth1);
     depth1.connect(delay1.delayTime);
-    lfo1.start();
 
     const delay2 = this.ctx.createDelay();
     delay2.delayTime.value = 0.082;
-    const lfo2 = this.ctx.createOscillator();
-    lfo2.frequency.value = 1.8;
     const depth2 = this.ctx.createGain();
     depth2.gain.value = 0.006;
-    lfo2.connect(depth2);
+    this._sharedLfo2?.connect(depth2);
     depth2.connect(delay2.delayTime);
-    lfo2.start();
 
     const feedback = this.ctx.createGain();
     feedback.gain.value = 0.22;
@@ -2180,23 +2209,18 @@ export class SynthEngine {
 
     const delay1 = this.ctx.createDelay();
     delay1.delayTime.value = 0.019;
-    const lfo1 = this.ctx.createOscillator();
-    lfo1.frequency.value = 1.1;
+    // Shared LFOs: lfo1≈0.8Hz, lfo2≈1.6Hz for ensemble movement
     const depth1 = this.ctx.createGain();
     depth1.gain.value = 0.004;
-    lfo1.connect(depth1);
+    this._sharedLfo1?.connect(depth1);
     depth1.connect(delay1.delayTime);
-    lfo1.start();
 
     const delay2 = this.ctx.createDelay();
     delay2.delayTime.value = 0.029;
-    const lfo2 = this.ctx.createOscillator();
-    lfo2.frequency.value = 1.7;
     const depth2 = this.ctx.createGain();
     depth2.gain.value = 0.0035;
-    lfo2.connect(depth2);
+    this._sharedLfo2?.connect(depth2);
     depth2.connect(delay2.delayTime);
-    lfo2.start();
 
     const wet = this.ctx.createGain();
     wet.gain.value = 0.65;
@@ -2233,33 +2257,25 @@ export class SynthEngine {
     // 3-Phase lush chorus modulation
     const delay1 = this.ctx.createDelay();
     delay1.delayTime.value = 0.018;
-    const lfo1 = this.ctx.createOscillator();
-    lfo1.frequency.value = 0.7;
+    // Shared LFOs: lfo1≈0.8Hz, lfo2≈1.6Hz, lfo3≈2.3Hz for 3-phase Jupiter chorus
     const depth1 = this.ctx.createGain();
     depth1.gain.value = 0.005;
-    lfo1.connect(depth1);
+    this._sharedLfo1?.connect(depth1);
     depth1.connect(delay1.delayTime);
-    lfo1.start();
 
     const delay2 = this.ctx.createDelay();
     delay2.delayTime.value = 0.027;
-    const lfo2 = this.ctx.createOscillator();
-    lfo2.frequency.value = 1.35;
     const depth2 = this.ctx.createGain();
     depth2.gain.value = 0.004;
-    lfo2.connect(depth2);
+    this._sharedLfo2?.connect(depth2);
     depth2.connect(delay2.delayTime);
-    lfo2.start();
 
     const delay3 = this.ctx.createDelay();
     delay3.delayTime.value = 0.036;
-    const lfo3 = this.ctx.createOscillator();
-    lfo3.frequency.value = 1.95;
     const depth3 = this.ctx.createGain();
     depth3.gain.value = 0.0035;
-    lfo3.connect(depth3);
+    this._sharedLfo3?.connect(depth3);
     depth3.connect(delay3.delayTime);
-    lfo3.start();
 
     const wet = this.ctx.createGain();
     wet.gain.value = 0.75;
@@ -2556,7 +2572,7 @@ export class SynthEngine {
       if (layer.instrument) {
         try {
           layer.instrument.stop();
-        } catch (_) {}
+        } catch {}
       }
     }
     this._playingNotes.clear();
@@ -2843,36 +2859,54 @@ export class SynthEngine {
         for (const src of voice.sources) {
           try {
             src.loop = false;
-          } catch (_) {}
+          } catch {}
         }
       }
 
+      // Detect rapid staccato release (< 220ms key press) without sustain pedal
+      const holdDuration = voice.startTime ? Math.max(0, now - voice.startTime) : 1.0;
+      const isStaccato = holdDuration < 0.22 && !this._sustain && this._pedalDepth <= 0;
+
       // Smooth, natural exponential acoustic decay on envelope gains
-      const relTime = voice.release || 0.6;
-      const tau = Math.max(0.04, relTime / 3.2);
+      const baseRelTime = voice.release || 0.6;
+      const relTime = isStaccato ? Math.min(0.28, baseRelTime * 0.35) : baseRelTime;
+      const tau = Math.max(0.035, relTime / 3.2);
       voice.relStart = now;
       voice.relTau = tau;
 
-      if (voice.parts && this.ctx) {
+      if (voice.parts && voice.parts.length > 0 && this.ctx) {
+        let envelopeControlled = false;
         for (const part of voice.parts) {
           if (part.env) {
             try {
               part.env.gain.cancelScheduledValues(now);
               part.env.gain.setValueAtTime(part.env.gain.value, now);
               part.env.gain.setTargetAtTime(0, now, tau);
-            } catch (_) {}
+              envelopeControlled = true;
+            } catch {}
           }
           if (part.src) {
             try {
               part.src.stop(now + tau * 4.8 + 0.05);
-            } catch (_) {}
+            } catch {}
           }
         }
+        // Only call voice.stop() when we did NOT control the envelope above —
+        // calling it after cancelScheduledValues resets gain to 1 and causes an
+        // instant cut. When passing a time, smplr expects an absolute AudioContext
+        // timestamp, not a duration.
+        if (!envelopeControlled) {
+          try {
+            voice.stop?.(now + relTime);
+          } catch {}
+        }
+      } else {
+        // No parts captured — fall back to smplr's own release via voice.stop().
+        // Pass absolute timestamp (now + relTime), not the bare duration.
+        try {
+          voice.stop?.(now + relTime);
+        } catch {}
       }
-
-      try {
-        voice.stop?.();
-      } catch (_) {}
     }
     this._playingNotes.delete(note);
     this._sustainedNotes.delete(note);
@@ -2883,7 +2917,9 @@ export class SynthEngine {
 
   /** Real-time polyphony ceiling, counting voices still ringing in their release tail. */
   private getMaxVoices(): number {
-    return this._ecoMode ? 96 : 192;
+    // 48 voices: comfortably handles 4-layer chords (4 layers × 10 notes + tails)
+    // without overloading the browser's audio thread on a laptop/tablet in a live context.
+    return this._ecoMode ? 24 : 48;
   }
 
   /**
@@ -2892,37 +2928,48 @@ export class SynthEngine {
   private killVoice(voice: TriggeredVoice, _fadeSec?: number) {
     this._liveVoices.delete(voice);
     voice.released = true;
+    if (voice.note !== undefined) {
+      const voices = this._playingNotes.get(voice.note);
+      if (voices) {
+        const idx = voices.indexOf(voice);
+        if (idx !== -1) voices.splice(idx, 1);
+        if (voices.length === 0) {
+          this._playingNotes.delete(voice.note);
+          this._sustainedNotes.delete(voice.note);
+        }
+      }
+    }
     const now = this.ctx ? this.ctx.currentTime : 0;
     const fade = _fadeSec ?? 0.028; // 28ms click-free fade
 
-    if (voice.parts && this.ctx) {
+    if (voice.parts && voice.parts.length > 0 && this.ctx) {
       for (const part of voice.parts) {
         if (part.env) {
           try {
             part.env.gain.cancelScheduledValues(now);
             part.env.gain.setValueAtTime(part.env.gain.value, now);
             part.env.gain.setTargetAtTime(0, now, fade * 0.35);
-          } catch (_) {}
+          } catch {}
         }
         if (part.src) {
           try {
             part.src.loop = false;
             part.src.stop(now + fade + 0.01);
-          } catch (_) {}
+          } catch {}
         }
       }
-    } else if (voice.sources) {
+    } else if (voice.sources && voice.sources.length > 0) {
       for (const src of voice.sources) {
         try {
           src.loop = false;
           src.stop(now + fade + 0.01);
-        } catch (_) {}
+        } catch {}
       }
     }
 
     try {
-      voice.stop?.();
-    } catch (_) {}
+      voice.stop?.(fade);
+    } catch {}
   }
 
   /** Steal voices (oldest released tails first) until there is room for `incoming` new voices. */
@@ -3095,7 +3142,7 @@ export class SynthEngine {
           }
         }
         voiceRecord.parts = parts;
-      } catch (_) {} finally {
+      } catch {} finally {
         this._captureLog = null;
       }
 
@@ -3155,7 +3202,7 @@ export class SynthEngine {
       if (layer.instrument) {
         try {
           layer.instrument.stop();
-        } catch (_) {}
+        } catch {}
       }
     }
     // Hard terminate all active buffer sources & loops
@@ -3164,7 +3211,7 @@ export class SynthEngine {
         src.loop = false;
         src.stop(0);
         src.disconnect();
-      } catch (_) {}
+      } catch {}
     }
     this.activeBufferSources.clear();
 
@@ -3185,8 +3232,18 @@ export class SynthEngine {
 
 
     try {
+      drumEngine.stop();
+    } catch {}
+
+    try {
       droneEngine.panic();
-    } catch (_) {}
+    } catch {}
+
+    for (const handler of this._panicHandlers) {
+      try {
+        handler();
+      } catch {}
+    }
 
     this.updateSympatheticAcousticBloom();
 

@@ -1,0 +1,63 @@
+{
+  "appId": "com.smotif.xs1",
+  "productName": "SMOTIF XS1",
+  "copyright": "Copyright © 2024 SMOTIF",
+  "artifactName": "SMOTIF-XS1-Setup-${version}.${ext}",
+
+  "directories": {
+    "buildResources": "build",
+    "output": "release"
+  },
+
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*",
+    "electron/**/*"
+  ],
+
+  "extraMetadata": {
+    "main": "dist-electron/main.js"
+  },
+
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "build/icon.ico",
+    "requestedExecutionLevel": "asInvoker"
+  },
+
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "allowElevation": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "SMOTIF XS1",
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico",
+    "installerHeaderIcon": "build/icon.ico",
+    "deleteAppDataOnUninstall": false
+  },
+
+  "mac": {
+    "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+    "icon": "build/icon.icns",
+    "category": "public.app-category.music"
+  },
+
+  "linux": {
+    "target": [{ "target": "AppImage", "arch": ["x64"] }],
+    "icon": "build/icon.png",
+    "category": "Audio"
+  },
+
+  "publish": null
+}
