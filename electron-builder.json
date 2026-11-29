@@ -2,7 +2,6 @@
   "appId": "com.smotif.xs1",
   "productName": "SMOTIF XS1",
   "copyright": "Copyright © 2024 SMOTIF",
-  "artifactName": "SMOTIF-XS1-Setup-${version}.${ext}",
 
   "directories": {
     "buildResources": "build",
@@ -35,6 +34,7 @@
   },
 
   "nsis": {
+    "artifactName": "SMOTIF-XS1-Setup-${version}.${ext}",
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
     "allowElevation": true,
@@ -47,9 +47,13 @@
     "deleteAppDataOnUninstall": false
   },
 
+  "portable": {
+    "artifactName": "SMOTIF-XS1-Portable-${version}.${ext}"
+  },
+
   "mac": {
     "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
-    "icon": "build/icon.icns",
+    "icon": "build/icon.png",
     "category": "public.app-category.music"
   },
 
