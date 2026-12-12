@@ -1,5 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import './firebase';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
 import { Keyboard } from './components/Keyboard';
@@ -19,6 +18,7 @@ import { arpeggiator } from './audio/arpeggiator';
 import { recorder } from './audio/recorder';
 import { remoteService, type RemoteMessage } from './services/remote';
 import { droneEngine, type DroneKey } from './audio/drone';
+import { usePatchLibrary } from './hooks/usePatchLibrary';
 import type { LoadProgress } from 'smplr';
 import type { LayerConfig } from './audio/engine';
 
@@ -36,36 +36,7 @@ function App() {
   const midiActivityRef = useRef(false);
   const midiTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const [userPatches, setUserPatches] = useState<MultiPatch[]>(() => {
-    try {
-      const saved = localStorage.getItem('smotif-user-patches');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const allPatches = useMemo(() => [...MULTI_PATCHES, ...userPatches], [userPatches]);
-
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('smotif-favorite-patches');
-      return saved ? JSON.parse(saved) : ['tws-hillsong-grand', 'tws-elevation-shimmer', 'worship-master'];
-    } catch {
-      return ['tws-hillsong-grand', 'tws-elevation-shimmer', 'worship-master'];
-    }
-  });
-
-  const toggleFavorite = useCallback((patchId: string) => {
-    setFavorites((prev) => {
-      const next = prev.includes(patchId) ? prev.filter((id) => id !== patchId) : [...prev, patchId];
-      try {
-        localStorage.setItem('smotif-favorite-patches', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
+  const { allPatches, favorites, toggleFavorite, upsertUserPatch, removeUserPatch } = usePatchLibrary();
 
   const [currentPatch, setCurrentPatch] = useState<MultiPatch>(MULTI_PATCHES[0]);
   const [layers, setLayers] = useState<LayerState[]>(() => {
@@ -423,7 +394,7 @@ function App() {
   };
 
   const handleRegenerateCode = async () => {
-    sessionStorage.removeItem('smotif-host-session');
+    remoteService.resetHostSession();
     remoteService.disconnect();
     setRemoteConnectedCount(0);
     
@@ -511,17 +482,9 @@ function App() {
       layers: currentConfigLayers,
     };
 
-    let updatedPatches: MultiPatch[];
-    if (isUserPatch) {
-      updatedPatches = userPatches.map((p) => (p.id === newId ? newPatch : p));
-    } else {
-      updatedPatches = [...userPatches, newPatch];
-    }
-    
-    setUserPatches(updatedPatches);
-    localStorage.setItem('smotif-user-patches', JSON.stringify(updatedPatches));
+    upsertUserPatch(newPatch);
     setCurrentPatch(newPatch);
-  }, [layers, currentPatch, userPatches]);
+  }, [layers, currentPatch, upsertUserPatch]);
 
   const handleSaveAsPatch = useCallback((name: string, customLayers: LayerConfig[]) => {
     const isUserPatch = currentPatch.id.startsWith('user-');
@@ -534,25 +497,15 @@ function App() {
       layers: customLayers,
     };
 
-    let updatedPatches: MultiPatch[];
-    if (isUserPatch && currentPatch.name === name) {
-      updatedPatches = userPatches.map((p) => (p.id === newId ? newPatch : p));
-    } else {
-      updatedPatches = [...userPatches, newPatch];
-    }
-
-    setUserPatches(updatedPatches);
-    localStorage.setItem('smotif-user-patches', JSON.stringify(updatedPatches));
+    upsertUserPatch(newPatch);
     setCurrentPatch(newPatch);
-  }, [currentPatch, userPatches]);
+  }, [currentPatch, upsertUserPatch]);
 
   const deleteUserPatch = useCallback((patchId: string) => {
     if (!confirm('Are you sure you want to delete this custom user patch?')) return;
-    const updated = userPatches.filter((p) => p.id !== patchId);
-    setUserPatches(updated);
-    localStorage.setItem('smotif-user-patches', JSON.stringify(updated));
+    removeUserPatch(patchId);
     switchPatch(MULTI_PATCHES[0]);
-  }, [userPatches, switchPatch]);
+  }, [removeUserPatch, switchPatch]);
 
   const resetPatch = useCallback(() => {
     if (confirm('Reset this patch to its saved state?')) {

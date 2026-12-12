@@ -1,36 +1,31 @@
 import { app, BrowserWindow, shell, session } from 'electron';
 import { fileURLToPath } from 'url';
 import path from 'path';
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// ─── Low-latency audio flags for Windows (WASAPI exclusive mode via Chromium) ─
-// These flags tell Chromium's audio stack to request the minimum hardware buffer
-// size, eliminating the extra OS-level mixing buffer Windows inserts in shared mode.
-// Result: typically 5–15ms instead of 100–300ms on Windows 11.
-app.commandLine.appendSwitch('enable-features', 'WebRtcApmInAudioService,AudioServiceAudioStreams');
+// ─── Low-latency audio (Windows) ──────────────────────────────────────────────
+// Real latency gains come from two places:
+//   1. `latencyHint: 0` on the AudioContext (see src/audio/engine.ts), which asks
+//      for the smallest buffer the device supports.
+//   2. The Chromium switches below.
+// Typical output latency on a modern Windows 11 machine is ~10–20ms
+// (driver-dependent), versus ~30–100ms in a regular browser tab.
 app.commandLine.appendSwitch('audio-buffer-size', '256');
-app.commandLine.appendSwitch('audio-latency-ms', '5');
-// Disable Windows audio hardware acceleration bypass latency
-app.commandLine.appendSwitch('enable-exclusive-audio', '1');
-// High-resolution timer (critical for Web Audio scheduling accuracy on Windows)
-app.commandLine.appendSwitch('high-dpi-support', '1');
-app.commandLine.appendSwitch('force-device-scale-factor', '1');
+// WASAPI exclusive mode: bypasses the Windows shared-mode mixer. Other apps can't
+// play through the same output device while SMOTIF is running.
+app.commandLine.appendSwitch('enable-exclusive-audio');
 
-// ─── GPU flags for smooth 60fps UI without competing for CPU ──────────────────
+// ─── GPU rasterization for a smooth UI ────────────────────────────────────────
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-zero-copy');
-app.commandLine.appendSwitch('disable-frame-rate-limit');
 
-// ─── Disable unnecessary background throttling ────────────────────────────────
-// Chromium throttles background tabs; in Electron these still apply unless disabled.
+// ─── Disable background throttling ────────────────────────────────────────────
+// Keeps timers (arpeggiator, drum machine, MIDI) running at full rate when the
+// window is minimized or covered.
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
-const isDev = process.env.NODE_ENV === 'development';
 const DIST = path.join(__dirname, '../dist');
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 

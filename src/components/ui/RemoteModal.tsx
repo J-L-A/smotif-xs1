@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { SESSION_CODE_LENGTH, isValidSessionCode, normalizeSessionCode } from '../../services/remoteCrypto';
+
+// The desktop app runs from file://, which a phone can't open. Point remotes
+// at the hosted web app instead.
+const PUBLIC_APP_URL = 'https://smotif.web.app';
+const appBaseUrl = () =>
+  /^https?:$/.test(window.location.protocol) ? window.location.origin : PUBLIC_APP_URL;
+
+/** "ABCDEFGH" → "ABCD-EFGH" for easier reading. */
+const formatCode = (code: string) =>
+  code.length === SESSION_CODE_LENGTH ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 
 interface RemoteModalProps {
   isOpen: boolean;
@@ -25,7 +36,9 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
 
   if (!isOpen) return null;
 
-  const remoteUrl = `${window.location.origin}/?remote=true&session=${sessionCode}`;
+  const remoteUrl = `${appBaseUrl()}/?remote=true&session=${sessionCode}`;
+  const cleanJoinCode = normalizeSessionCode(joinCode);
+  const canJoin = isValidSessionCode(cleanJoinCode);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(remoteUrl);
@@ -35,9 +48,8 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanCode = joinCode.trim().toUpperCase();
-    if (cleanCode.length >= 4) {
-      window.location.href = `/?remote=true&session=${cleanCode}`;
+    if (canJoin) {
+      window.location.href = `${appBaseUrl()}/?remote=true&session=${cleanJoinCode}`;
     }
   };
 
@@ -82,7 +94,7 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
               <div className="remote-perf-banner" style={{ background: '#e0f7fa', borderColor: '#80deea' }}>
                 <div className="perf-title" style={{ fontSize: '13px' }}>📱 Control SMOTIF from this Phone</div>
                 <div className="perf-desc" style={{ fontSize: '11px', color: '#006064' }}>
-                  Enter the 6-character <strong>Stage Session Code</strong> shown on your computer or host device. Your phone will transform into a zero-latency wireless touch controller playing the computer's sound engine.
+                  Enter the 8-character <strong>Stage Session Code</strong> shown on your computer or host device. Your phone will transform into a zero-latency wireless touch controller playing the computer's sound engine.
                 </div>
               </div>
 
@@ -94,7 +106,7 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
                   type="text" 
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="E.G. A9F2B4"
+                  placeholder="E.G. K7QM-2XPA"
                   maxLength={10}
                   autoFocus
                   style={{
@@ -113,7 +125,7 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
                 />
                 <button 
                   type="submit" 
-                  disabled={joinCode.trim().length < 4}
+                  disabled={!canJoin}
                   style={{
                     padding: '12px 18px',
                     background: '#00838f',
@@ -122,8 +134,8 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
                     borderRadius: '6px',
                     fontSize: '13px',
                     fontWeight: '800',
-                    cursor: joinCode.trim().length < 4 ? 'not-allowed' : 'pointer',
-                    opacity: joinCode.trim().length < 4 ? 0.5 : 1,
+                    cursor: canJoin ? 'pointer' : 'not-allowed',
+                    opacity: canJoin ? 1 : 0.5,
                     letterSpacing: '0.8px',
                     boxShadow: '0 3px 8px rgba(0,131,143,0.3)',
                     transition: 'all 0.15s'
@@ -173,7 +185,7 @@ export const RemoteModal: React.FC<RemoteModalProps> = ({
                       REGENERATE
                     </button>
                   </div>
-                  <div className="session-code-digits">{sessionCode}</div>
+                  <div className="session-code-digits">{formatCode(sessionCode)}</div>
                   <button className="copy-link-btn" onClick={handleCopy}>
                     {copied ? 'COPIED TO CLIPBOARD' : 'COPY DIRECT LINK'}
                   </button>

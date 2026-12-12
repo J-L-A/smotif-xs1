@@ -27,6 +27,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          PKG="v$(node -p "require('./package.json').version")"
+          if [ "$PKG" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${PKG}. Bump package.json before tagging."
+            exit 1
+          fi
+
+      - name: Type check
+        run: npx tsc -b
+
       - name: Build Vite + Electron
         run: npx cross-env BUILD_TARGET=electron npx vite build
         env:
@@ -74,10 +87,10 @@ jobs:
             | Archivo | Descripción |
             |---|---|
             | `SMOTIF-XS1-Setup-${{ steps.version.outputs.VERSION }}.exe` | **Instalador recomendado** — instala en Program Files con acceso directo en escritorio |
-            | `SMOTIF-XS1-${{ steps.version.outputs.VERSION }}.exe` | Versión portable — solo ejecutar, sin instalar |
+            | `SMOTIF-XS1-Portable-${{ steps.version.outputs.VERSION }}.exe` | Versión portable — solo ejecutar, sin instalar |
 
             ### ✅ Latencia optimizada para Windows 11
-            Esta versión de escritorio usa WASAPI con buffer de 256 muestras (~5ms), eliminando los 100–300ms de latencia del navegador.
+            Esta versión de escritorio usa WASAPI en modo exclusivo con buffer de 256 muestras: normalmente ~10–20 ms según el driver, frente a ~30–100 ms en el navegador.
 
             ### Requisitos
             - Windows 10/11 (64-bit)

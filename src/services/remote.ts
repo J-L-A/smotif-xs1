@@ -1,4 +1,11 @@
 import mqtt, { type MqttClient } from 'mqtt';
+import {
+  SecureChannel,
+  deriveSessionKeys,
+  generateSessionCode,
+  isValidSessionCode,
+  normalizeSessionCode,
+} from './remoteCrypto';
 
 export type RemoteMessage =
   | { type: 'STATE_SYNC'; payload: any }
@@ -33,14 +40,23 @@ const BROKER_URLS = [
   'wss://broker.hivemq.com:8884/mqtt',
 ];
 
+const HOST_SESSION_KEY = 'smotif-host-session';
+
+type Role = 'host' | 'remote';
+
 export class RemoteService {
   private client: MqttClient | null = null;
+  private channel: SecureChannel | null = null;
   private isHost = false;
   private sessionId = '';
+  private topicBase = '';
   private connectedRemotes = new Set<string>();
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
   private lastHostSeen = 0;
+  private remoteClientId = '';
   private hostCheckInterval: ReturnType<typeof setInterval> | null = null;
+  // Bumped on every (re)connect so callbacks from an older connection are ignored.
+  private generation = 0;
 
   getSessionId(): string {
     return this.sessionId;
@@ -50,91 +66,124 @@ export class RemoteService {
   private onActionCallback: ((msg: RemoteMessage) => void) | null = null;
   private onConnectionChangeCallback: ((connected: boolean, count: number) => void) | null = null;
 
+  private topic(suffix: 'cmd' | 'state' | 'presence/host' | 'presence/client'): string {
+    return `${this.topicBase}/${suffix}`;
+  }
+
+  private publish(suffix: Parameters<RemoteService['topic']>[0], msg: unknown) {
+    const client = this.client;
+    const channel = this.channel;
+    if (!client?.connected || !channel) return;
+    const topic = this.topic(suffix);
+    channel.send(msg, (bytes) => {
+      if (client.connected) client.publish(topic, bytes as any, { qos: 0 });
+    });
+  }
+
+  /** Disconnects, derives keys for `code`, and connects with automatic broker failover. */
+  private async connect(
+    role: Role,
+    code: string,
+    onConnect: (client: MqttClient) => void,
+    onMessage: (suffix: string, msg: any) => void,
+    onError?: () => void,
+  ): Promise<void> {
+    this.disconnect();
+    const gen = ++this.generation;
+    this.isHost = role === 'host';
+    this.sessionId = code;
+
+    const { topicId, key } = await deriveSessionKeys(code);
+    if (gen !== this.generation) return; // superseded while deriving
+    this.topicBase = `smotif/v2/s/${topicId}`;
+    this.channel = new SecureChannel(key);
+
+    const clientId = `smotif_${role}_${Math.random().toString(16).substring(2, 10)}`;
+    const prefix = this.topicBase + '/';
+
+    const connectBroker = (brokerIndex: number) => {
+      if (gen !== this.generation) return;
+      const brokerUrl = BROKER_URLS[brokerIndex % BROKER_URLS.length];
+      console.log(`[SMOTIF ${role}] Connecting to MQTT broker: ${brokerUrl}`);
+
+      const client = mqtt.connect(brokerUrl, {
+        clientId,
+        clean: true,
+        connectTimeout: 6000,
+        reconnectPeriod: 2000,
+        keepalive: 30,
+      });
+      this.client = client;
+
+      client.on('connect', () => {
+        if (gen !== this.generation) return;
+        onConnect(client);
+      });
+
+      client.on('message', (topic, payload) => {
+        if (gen !== this.generation || !topic.startsWith(prefix)) return;
+        const suffix = topic.slice(prefix.length);
+        this.channel?.receive(payload as Uint8Array, (msg) => {
+          if (gen === this.generation) onMessage(suffix, msg);
+        });
+      });
+
+      client.on('error', (err) => {
+        console.warn(`[SMOTIF ${role}] MQTT broker error, switching broker...`, err);
+        onError?.();
+        client.end(true, () => connectBroker(brokerIndex + 1));
+      });
+    };
+
+    connectBroker(0);
+  }
+
   initHost(
     onAction: (msg: RemoteMessage) => void,
     onConnectionChange?: (connected: boolean, count: number) => void
   ): Promise<string> {
-    this.isHost = true;
     this.onActionCallback = onAction;
     if (onConnectionChange) this.onConnectionChangeCallback = onConnectionChange;
 
-    return new Promise((resolve) => {
-      let code = sessionStorage.getItem('smotif-host-session');
-      if (!code) {
-        code = Math.random().toString(36).substring(2, 8).toUpperCase();
-        sessionStorage.setItem('smotif-host-session', code);
-      }
-      this.sessionId = code;
+    let code = sessionStorage.getItem(HOST_SESSION_KEY) || '';
+    if (!isValidSessionCode(code)) {
+      code = generateSessionCode();
+      sessionStorage.setItem(HOST_SESSION_KEY, code);
+    }
+    const sessionCode = code;
 
-      this.disconnect();
-
-      const clientId = `smotif_host_${code.toLowerCase()}_${Math.random().toString(16).substring(2, 8)}`;
-      const topicCmd = `smotif/v1/session/${code.toLowerCase()}/cmd`;
-      const topicPresence = `smotif/v1/session/${code.toLowerCase()}/presence/client`;
-
-      const connectBroker = (brokerIndex = 0) => {
-        const brokerUrl = BROKER_URLS[brokerIndex % BROKER_URLS.length];
-        console.log(`[SMOTIF Host] Connecting to MQTT broker: ${brokerUrl}`);
-
-        const client = mqtt.connect(brokerUrl, {
-          clientId,
-          clean: true,
-          connectTimeout: 6000,
-          reconnectPeriod: 2000,
-          keepalive: 30,
-        });
-
-        this.client = client;
-
-        client.on('connect', () => {
-          console.log(`[SMOTIF Host] Connected to broker for session ${code}`);
-          client.subscribe([topicCmd, topicPresence], { qos: 0 }, (err) => {
+    return new Promise((resolve, reject) => {
+      this.connect(
+        'host',
+        sessionCode,
+        (client) => {
+          client.subscribe([this.topic('cmd'), this.topic('presence/client')], { qos: 0 }, (err) => {
             if (err) console.warn('[SMOTIF Host] Subscription error:', err);
-            else resolve(code);
+            else resolve(sessionCode);
           });
 
-          // Start Host Heartbeat
           if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
           this.heartbeatInterval = setInterval(() => {
-            if (this.client?.connected) {
-              const hostHeartbeatTopic = `smotif/v1/session/${code.toLowerCase()}/presence/host`;
-              this.client.publish(hostHeartbeatTopic, JSON.stringify({ type: 'PONG', time: Date.now() }), { qos: 0 });
-            }
+            this.publish('presence/host', { type: 'PONG', time: Date.now() });
           }, 3000);
-        });
-
-        client.on('message', (topic, payload) => {
-          try {
-            const data = JSON.parse(payload.toString());
-            if (topic === topicPresence) {
-              if (data.type === 'JOIN' || data.type === 'PING') {
-                const remoteId = data.clientId || 'remote_client';
-                this.connectedRemotes.add(remoteId);
-                this.onConnectionChangeCallback?.(true, this.connectedRemotes.size);
-                // Immediately respond to trigger state sync on client
-                this.onActionCallback?.({ type: 'REQUEST_SYNC' });
-              } else if (data.type === 'LEAVE') {
-                const remoteId = data.clientId || 'remote_client';
-                this.connectedRemotes.delete(remoteId);
-                this.onConnectionChangeCallback?.(this.connectedRemotes.size > 0, this.connectedRemotes.size);
-              }
-            } else if (topic === topicCmd) {
-              this.onActionCallback?.(data as RemoteMessage);
+        },
+        (suffix, data) => {
+          if (suffix === 'presence/client') {
+            const remoteId = data?.clientId || 'remote_client';
+            if (data?.type === 'JOIN' || data?.type === 'PING') {
+              this.connectedRemotes.add(remoteId);
+              this.onConnectionChangeCallback?.(true, this.connectedRemotes.size);
+              // Respond so the remote gets a state sync right away
+              this.onActionCallback?.({ type: 'REQUEST_SYNC' });
+            } else if (data?.type === 'LEAVE') {
+              this.connectedRemotes.delete(remoteId);
+              this.onConnectionChangeCallback?.(this.connectedRemotes.size > 0, this.connectedRemotes.size);
             }
-          } catch (e) {
-            console.error('[SMOTIF Host] Failed to parse incoming message:', e);
+          } else if (suffix === 'cmd') {
+            this.onActionCallback?.(data as RemoteMessage);
           }
-        });
-
-        client.on('error', (err) => {
-          console.warn('[SMOTIF Host] MQTT broker error, switching broker...', err);
-          client.end(true, () => {
-            connectBroker(brokerIndex + 1);
-          });
-        });
-      };
-
-      connectBroker(0);
+        },
+      ).catch(reject);
     });
   }
 
@@ -143,124 +192,68 @@ export class RemoteService {
     onStateSync: (state: any) => void,
     onConnectionChange?: (connected: boolean) => void
   ): Promise<void> {
-    this.isHost = false;
-    const code = sessionCode.trim().toUpperCase();
-    this.sessionId = code;
+    const code = normalizeSessionCode(sessionCode);
     this.onStateSyncCallback = onStateSync;
+    const clientId = `remote_${Math.random().toString(16).substring(2, 10)}`;
+    this.remoteClientId = clientId;
 
-    return new Promise((resolve) => {
-      this.disconnect();
-
-      const clientId = `smotif_client_${code.toLowerCase()}_${Math.random().toString(16).substring(2, 8)}`;
-      const topicState = `smotif/v1/session/${code.toLowerCase()}/state`;
-      const topicHostPresence = `smotif/v1/session/${code.toLowerCase()}/presence/host`;
-      const topicClientPresence = `smotif/v1/session/${code.toLowerCase()}/presence/client`;
-
-      const connectBroker = (brokerIndex = 0) => {
-        const brokerUrl = BROKER_URLS[brokerIndex % BROKER_URLS.length];
-        console.log(`[SMOTIF Remote] Connecting to MQTT broker: ${brokerUrl}`);
-
-        const client = mqtt.connect(brokerUrl, {
-          clientId,
-          clean: true,
-          connectTimeout: 6000,
-          reconnectPeriod: 2000,
-          keepalive: 30,
-        });
-
-        this.client = client;
-
-        client.on('connect', () => {
-          console.log(`[SMOTIF Remote] Connected to broker. Joining session ${code}...`);
-          client.subscribe([topicState, topicHostPresence], { qos: 0 }, (err) => {
+    return new Promise((resolve, reject) => {
+      this.connect(
+        'remote',
+        code,
+        (client) => {
+          client.subscribe([this.topic('state'), this.topic('presence/host')], { qos: 0 }, (err) => {
             if (err) {
               console.warn('[SMOTIF Remote] Subscription error:', err);
-            } else {
-              // Announce presence to Host
-              client.publish(
-                topicClientPresence,
-                JSON.stringify({ type: 'JOIN', clientId }),
-                { qos: 0 }
-              );
-              if (onConnectionChange) onConnectionChange(true);
-              resolve();
+              return;
             }
+            this.publish('presence/client', { type: 'JOIN', clientId });
+            onConnectionChange?.(true);
+            resolve();
           });
 
-          // Periodic ping to keep session alive and monitor host
           if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
           this.heartbeatInterval = setInterval(() => {
-            if (this.client?.connected) {
-              this.client.publish(
-                topicClientPresence,
-                JSON.stringify({ type: 'PING', clientId }),
-                { qos: 0 }
-              );
+            this.publish('presence/client', { type: 'PING', clientId });
+          }, 3000);
+
+          if (this.hostCheckInterval) clearInterval(this.hostCheckInterval);
+          this.hostCheckInterval = setInterval(() => {
+            if (this.lastHostSeen > 0 && Date.now() - this.lastHostSeen > 9000) {
+              onConnectionChange?.(false); // no host response for 9s
             }
           }, 3000);
-        });
-
-        client.on('message', (topic, payload) => {
-          try {
-            const data = JSON.parse(payload.toString());
-            if (topic === topicState) {
-              this.lastHostSeen = Date.now();
-              if (onConnectionChange) onConnectionChange(true);
-              if (data.type === 'STATE_SYNC') {
-                this.onStateSyncCallback?.(data.payload);
-              }
-            } else if (topic === topicHostPresence) {
-              this.lastHostSeen = Date.now();
-              if (onConnectionChange) onConnectionChange(true);
-            }
-          } catch (e) {
-            console.error('[SMOTIF Remote] Failed to parse message:', e);
+        },
+        (suffix, data) => {
+          if (suffix !== 'state' && suffix !== 'presence/host') return;
+          this.lastHostSeen = Date.now();
+          onConnectionChange?.(true);
+          if (suffix === 'state' && data?.type === 'STATE_SYNC') {
+            this.onStateSyncCallback?.(data.payload);
           }
-        });
-
-        client.on('error', (err) => {
-          console.warn('[SMOTIF Remote] MQTT broker error, switching broker...', err);
-          if (onConnectionChange) onConnectionChange(false);
-          client.end(true, () => {
-            connectBroker(brokerIndex + 1);
-          });
-        });
-
-        // Monitor host vitality
-        if (this.hostCheckInterval) clearInterval(this.hostCheckInterval);
-        this.hostCheckInterval = setInterval(() => {
-          if (this.lastHostSeen > 0 && Date.now() - this.lastHostSeen > 9000) {
-            // No host response for 9s
-            if (onConnectionChange) onConnectionChange(false);
-          }
-        }, 3000);
-      };
-
-      connectBroker(0);
+        },
+        () => onConnectionChange?.(false),
+      ).catch(reject);
     });
   }
 
+  /** Forgets the stored host code so the next initHost() generates a fresh one. */
+  resetHostSession() {
+    sessionStorage.removeItem(HOST_SESSION_KEY);
+  }
+
   sendToRemotes(msg: RemoteMessage) {
-    if (!this.isHost || !this.client?.connected) return;
-    const topicState = `smotif/v1/session/${this.sessionId.toLowerCase()}/state`;
-    try {
-      this.client.publish(topicState, JSON.stringify(msg), { qos: 0 });
-    } catch (err) {
-      console.warn('[SMOTIF Host] Failed to publish state:', err);
-    }
+    if (!this.isHost) return;
+    this.publish('state', msg);
   }
 
   sendToHost(msg: RemoteMessage) {
-    if (this.isHost || !this.client?.connected) return;
-    const topicCmd = `smotif/v1/session/${this.sessionId.toLowerCase()}/cmd`;
-    try {
-      this.client.publish(topicCmd, JSON.stringify(msg), { qos: 0 });
-    } catch (err) {
-      console.warn('[SMOTIF Remote] Failed to publish command:', err);
-    }
+    if (this.isHost) return;
+    this.publish('cmd', msg);
   }
 
   disconnect() {
+    this.generation++;
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;
@@ -269,15 +262,20 @@ export class RemoteService {
       clearInterval(this.hostCheckInterval);
       this.hostCheckInterval = null;
     }
-    if (this.client) {
-      try {
-        if (!this.isHost && this.sessionId) {
-          const topicClientPresence = `smotif/v1/session/${this.sessionId.toLowerCase()}/presence/client`;
-          this.client.publish(topicClientPresence, JSON.stringify({ type: 'LEAVE' }), { qos: 0 });
-        }
-        this.client.end(true);
-      } catch {}
-      this.client = null;
+    const client = this.client;
+    const channel = this.channel;
+    this.client = null;
+    this.channel = null;
+    if (client) {
+      if (!this.isHost && channel && client.connected) {
+        // Best-effort LEAVE so the host's remote count drops immediately.
+        const topic = `${this.topicBase}/presence/client`;
+        channel.seal({ type: 'LEAVE', clientId: this.remoteClientId })
+          .then((bytes) => client.publish(topic, bytes as any, { qos: 0 }, () => client.end(true)))
+          .catch(() => client.end(true));
+      } else {
+        try { client.end(true); } catch { /* already closed */ }
+      }
     }
     this.connectedRemotes.clear();
   }

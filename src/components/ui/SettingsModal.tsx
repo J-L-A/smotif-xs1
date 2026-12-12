@@ -436,10 +436,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="setting-row">
                 <div className="setting-info">
                   <div className="setting-label">Audio Engine Latency</div>
-                  <div className="setting-desc">Interactive WebAudio processing with direct DAC hardware output</div>
+                  <div className="setting-desc">Output latency reported by your audio device (buffer + driver)</div>
                 </div>
                 <div className="setting-control">
-                  <span className="badge-pill badge-green">ULTRA-LOW LATENCY (&lt; 5ms)</span>
+                  <span className="badge-pill badge-green">{(() => {
+                    const ctx = engine.audioContext;
+                    if (!ctx) return 'START ENGINE TO MEASURE';
+                    const ms = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000);
+                    return ms > 0 ? `~${ms} ms OUTPUT LATENCY` : 'LOW LATENCY';
+                  })()}</span>
                 </div>
               </div>
 
@@ -700,7 +705,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className="hero-brand-name">SMOTIF</span>
                     <span className="hero-model-name">XS 1</span>
                   </div>
-                  <span className="about-version-badge">v1.0.0</span>
+                  <span className="about-version-badge">v{__APP_VERSION__}</span>
                 </div>
                 <div className="about-hero-subtitle">
                   Multi-Timbral Stage Workstation &amp; Ambient Worship Synthesizer
@@ -714,7 +719,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="about-specs-grid">
                 <div className="about-spec-card">
                   <div className="spec-title">Multi-Timbral Engine</div>
-                  <div className="spec-text">4 simultaneous high-resolution audio layers with individual volume, pan, octave shift, and Dattorro algorithmic reverb.</div>
+                  <div className="spec-text">Stack multiple high-resolution sampled layers (58 factory patches, up to 4 layers each) with individual volume, pan, octave shift, and Dattorro algorithmic reverb.</div>
                 </div>
                 <div className="about-spec-card">
                   <div className="spec-title">Ambient Drone Pads</div>
@@ -722,11 +727,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <div className="about-spec-card">
                   <div className="spec-title">Wireless Remote Surface</div>
-                  <div className="spec-text">P2P WebRTC DataChannel allows iPad/tablets to act as a wireless touch controller with 0% audio CPU on tablet.</div>
+                  <div className="spec-text">End-to-end encrypted MQTT link lets an iPad, tablet or phone act as a wireless touch controller with 0% audio CPU on the tablet.</div>
                 </div>
                 <div className="about-spec-card">
                   <div className="spec-title">Ultra-Low Latency &amp; PWA</div>
-                  <div className="spec-text">Interactive WebAudio DAC processing (&lt; 5ms) and 100% offline standalone execution via IndexedDB soundbank cache.</div>
+                  <div className="spec-text">Low-latency WebAudio processing (lowest in the Windows desktop app) and offline standalone execution via cached soundbanks.</div>
                 </div>
               </div>
 
@@ -738,7 +743,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <li><strong>Sound Architecture:</strong> Inspired by ThatWorshipSound, Sunday Keys, and modern ambient worship keys.</li>
                   <li><strong>Audio Engine &amp; Sample Synthesis:</strong> Web Audio API, Smplr Audio Engine by Benjamin Gleitzman (soundfonts.gleitz.man).</li>
                   <li><strong>Algorithmic Acoustics:</strong> Dattorro Plate Reverb topology and dynamic mastering bus dynamics.</li>
-                  <li><strong>P2P Wireless Link:</strong> WebRTC DataChannel via PeerJS.</li>
+                  <li><strong>Wireless Link:</strong> MQTT over WebSockets (EMQX / HiveMQ), encrypted with Web Crypto AES-GCM.</li>
                 </ul>
               </div>
 

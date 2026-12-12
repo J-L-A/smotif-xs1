@@ -1,6 +1,6 @@
 // Preload script: safe bridge between renderer (web app) and Electron main process.
 // Keeps contextIsolation: true while exposing only what the app needs.
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge } from 'electron';
 
 contextBridge.exposeInMainWorld('electronAPI', {
   // Let the renderer detect it's running inside Electron for audio latency tuning
