@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
 import { Keyboard } from './components/Keyboard';
@@ -6,9 +6,6 @@ import { Wheels } from './components/ui/Wheels';
 import { Fader } from './components/ui/Fader';
 import { Knob } from './components/ui/Knob';
 import { VuMeter } from './components/ui/VuMeter';
-import { CustomizeModal } from './components/ui/CustomizeModal';
-import { SettingsModal } from './components/ui/SettingsModal';
-import { RemoteModal } from './components/ui/RemoteModal';
 import { RemoteBanner } from './components/ui/RemoteBanner';
 import { AmbientPadBar } from './components/ui/AmbientPadBar';
 import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
@@ -21,6 +18,11 @@ import { droneEngine, type DroneKey } from './audio/drone';
 import { usePatchLibrary } from './hooks/usePatchLibrary';
 import type { LoadProgress } from 'smplr';
 import type { LayerConfig } from './audio/engine';
+
+// Modals load on first open: they (and the QR code library) aren't needed to play.
+const CustomizeModal = lazy(() => import('./components/ui/CustomizeModal').then((m) => ({ default: m.CustomizeModal })));
+const SettingsModal = lazy(() => import('./components/ui/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const RemoteModal = lazy(() => import('./components/ui/RemoteModal').then((m) => ({ default: m.RemoteModal })));
 
 function App() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -118,6 +120,24 @@ function App() {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
     };
+  }, []);
+
+  // Once the app is idle, fetch the on-demand chunks in the background so the
+  // service worker caches them: dialogs and MP3 export then also work offline.
+  useEffect(() => {
+    const warm = () => {
+      void import('./components/ui/SettingsModal');
+      void import('./components/ui/CustomizeModal');
+      void import('./components/ui/RemoteModal');
+      void import('@breezystack/lamejs');
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) {
+      w.requestIdleCallback(warm, { timeout: 8000 });
+    } else {
+      const t = setTimeout(warm, 4000);
+      return () => clearTimeout(t);
+    }
   }, []);
 
   // Measure estimated real-time WebAudio / DSP load
@@ -1151,30 +1171,38 @@ function App() {
           )}
         </div>
 
-        {/* ═══ Customize Modal ═══ */}
-        <CustomizeModal
-          isOpen={isCustomizeOpen}
-          onClose={() => setIsCustomizeOpen(false)}
-          currentPatch={currentPatch}
-          onSaveAsPatch={handleSaveAsPatch}
-        />
+        <Suspense fallback={null}>
+          {/* ═══ Customize Modal ═══ */}
+          {isCustomizeOpen && (
+            <CustomizeModal
+              isOpen
+              onClose={() => setIsCustomizeOpen(false)}
+              currentPatch={currentPatch}
+              onSaveAsPatch={handleSaveAsPatch}
+            />
+          )}
 
-        {/* ═══ Settings Modal ═══ */}
-        <SettingsModal
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          midiConnected={midiConnected}
-          midiDeviceName={midiDevice}
-        />
+          {/* ═══ Settings Modal ═══ */}
+          {isSettingsOpen && (
+            <SettingsModal
+              isOpen
+              onClose={() => setIsSettingsOpen(false)}
+              midiConnected={midiConnected}
+              midiDeviceName={midiDevice}
+            />
+          )}
 
-        {/* ═══ Remote Controller Pairing Modal ═══ */}
-        <RemoteModal
-          isOpen={isRemoteModalOpen}
-          onClose={() => setIsRemoteModalOpen(false)}
-          sessionCode={sessionCode}
-          connectedCount={remoteConnectedCount}
-          onRegenerateCode={handleRegenerateCode}
-        />
+          {/* ═══ Remote Controller Pairing Modal ═══ */}
+          {isRemoteModalOpen && (
+            <RemoteModal
+              isOpen
+              onClose={() => setIsRemoteModalOpen(false)}
+              sessionCode={sessionCode}
+              connectedCount={remoteConnectedCount}
+              onRegenerateCode={handleRegenerateCode}
+            />
+          )}
+        </Suspense>
 
         {/* ═══ Arpeggiator Modal ═══ */}
         <ArpModal

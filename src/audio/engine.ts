@@ -94,7 +94,12 @@ export class SynthEngine {
   private masterGain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private analyserData: Float32Array | null = null;
+  // Loaded instruments by layer type, in least-recently-used order (Map keeps
+  // insertion order; a cache hit is re-inserted at the end).
   private instrumentCache: Map<string, Smplr> = new Map();
+  // Instruments whose reverb send is already wired. smplr's addEffect() adds a new
+  // send on every call, so wiring it again on a cache hit would stack sends.
+  private reverbWired = new WeakSet<object>();
   private storage = CacheStorage('motif-xs8');
 
   private _layers: LayerState[] = [];
@@ -1826,6 +1831,64 @@ export class SynthEngine {
     return instrument;
   }
 
+  // ─── Instrument cache ─────────────────────────────────────
+
+  /** How many loaded instruments to keep around for instant patch switching.
+   *  A decoded instrument can take tens of MB; unbounded caching eventually gets
+   *  the tab killed on iPad. Evicted instruments reload from the browser's sample
+   *  cache (no re-download), so revisiting an old patch only costs a decode. */
+  private static readonly MAX_CACHED_INSTRUMENTS = 8;
+
+  /** Returns a ready instrument for `type`: cached if possible, else loaded (with fallback). */
+  private async getInstrument(type: LayerType, layerIdx: number): Promise<Smplr> {
+    const cached = this.instrumentCache.get(type);
+    if (cached) {
+      // Mark as most recently used
+      this.instrumentCache.delete(type);
+      this.instrumentCache.set(type, cached);
+      return cached;
+    }
+    let instrument: Smplr;
+    try {
+      instrument = this.createInstrument(type, (progress) => {
+        this.onLoadProgressCb?.(layerIdx, progress);
+      });
+      await instrument.ready;
+    } catch (err) {
+      console.warn(`[SMOTIF] Error loading primary soundbank for ${type}, switching to fallback:`, err);
+      instrument = this.createFallbackInstrument(type);
+      await instrument.ready;
+    }
+    this.instrumentCache.set(type, instrument);
+    return instrument;
+  }
+
+  /** Wires the reverb send once per instrument; afterwards only its level changes. */
+  private setReverbSend(instrument: Smplr, mix: number) {
+    if (!this.reverb) return;
+    if (this.reverbWired.has(instrument)) {
+      instrument.output.setEffectMix('reverb', mix);
+    } else {
+      instrument.output.addEffect('reverb', this.reverb.input, mix);
+      this.reverbWired.add(instrument);
+    }
+  }
+
+  /** Disposes the least recently used instruments not used by any current layer. */
+  private evictUnusedInstruments() {
+    const inUse = new Set(this._layers.map((l) => l.instrument).filter(Boolean));
+    for (const [type, instrument] of this.instrumentCache) {
+      if (this.instrumentCache.size <= SynthEngine.MAX_CACHED_INSTRUMENTS) break;
+      if (inUse.has(instrument)) continue;
+      this.instrumentCache.delete(type);
+      try {
+        const disposable = instrument as unknown as { dispose?: () => void; disconnect?: () => void };
+        if (disposable.dispose) disposable.dispose();
+        else disposable.disconnect?.();
+      } catch { /* already disconnected */ }
+    }
+  }
+
   async loadMultiPatch(patch: MultiPatch): Promise<void> {
     if (!this.ctx || !this.reverb || !this.masterGain) return;
 
@@ -1873,38 +1936,12 @@ export class SynthEngine {
 
     // 5. Load all instruments concurrently with caching and automatic fallback
     const loadPromises = patch.layers.map(async (cfg, idx) => {
-      const cacheKey = cfg.type;
-      let instrument: Smplr;
-
-      if (this.instrumentCache.has(cacheKey)) {
-        instrument = this.instrumentCache.get(cacheKey)!;
-      } else {
-        try {
-          instrument = this.createInstrument(cfg.type, (progress) => {
-            this.onLoadProgressCb?.(idx, progress);
-          });
-          await instrument.ready;
-        } catch (err) {
-          console.warn(`[SMOTIF] Error loading primary soundbank for ${cfg.type}, switching to fallback:`, err);
-          instrument = this.createFallbackInstrument(cfg.type);
-          await instrument.ready;
-        }
-        this.instrumentCache.set(cacheKey, instrument);
-      }
+      const instrument = await this.getInstrument(cfg.type, idx);
 
       // Set per-layer volume and pan
       instrument.output.volume = cfg.defaultVolume;
       instrument.output.pan = cfg.pan;
-
-      // Add reverb send
-      if (this.reverb) {
-        try {
-          instrument.output.addEffect('reverb', this.reverb.input, cfg.defaultReverbSend);
-        } catch {
-          // Effect might already be added if instrument was cached
-          instrument.output.setEffectMix('reverb', cfg.defaultReverbSend);
-        }
-      }
+      this.setReverbSend(instrument, cfg.defaultReverbSend);
 
       this._layers[idx].instrument = instrument;
       this._layers[idx].loaded = true;
@@ -1916,6 +1953,7 @@ export class SynthEngine {
     } catch (err) {
       console.warn('[SMOTIF] Error during layer soundbank load:', err);
     } finally {
+      this.evictUnusedInstruments();
       // 6. Smoothly restore synthBus gain back to 0.58 headroom (de-click transition complete)
       if (this.synthBus && this.ctx) {
         const now = this.ctx.currentTime;
@@ -1983,30 +2021,12 @@ export class SynthEngine {
     this._layers.push(layerState);
     this.notifyLayersChanged();
 
-    // Check cache first
-    const cacheKey = cfg.type;
-    let instrument: Smplr;
-
-    if (this.instrumentCache.has(cacheKey)) {
-      instrument = this.instrumentCache.get(cacheKey)!;
-    } else {
-      instrument = this.createInstrument(cfg.type, (progress) => {
-        this.onLoadProgressCb?.(newIdx, progress);
-      });
-      await instrument.ready;
-      this.instrumentCache.set(cacheKey, instrument);
-    }
+    const instrument = await this.getInstrument(cfg.type, newIdx);
 
     instrument.output.volume = cfg.defaultVolume;
     instrument.output.pan = cfg.pan;
-
-    if (this.reverb) {
-      try {
-        instrument.output.addEffect('reverb', this.reverb.input, cfg.defaultReverbSend);
-      } catch {
-        instrument.output.setEffectMix('reverb', cfg.defaultReverbSend);
-      }
-    }
+    this.setReverbSend(instrument, cfg.defaultReverbSend);
+    this.evictUnusedInstruments();
 
     layerState.instrument = instrument;
     layerState.loaded = true;

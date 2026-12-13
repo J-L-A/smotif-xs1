@@ -33,12 +33,11 @@ export default defineConfig({
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
             return 'vendor-react';
           }
-          if (id.includes('node_modules/smplr') || id.includes('node_modules/@breezystack/lamejs')) {
+          if (id.includes('node_modules/smplr')) {
             return 'vendor-audio';
           }
-          if (id.includes('node_modules/mqtt') || id.includes('node_modules/qrcode.react')) {
-            return 'vendor-net';
-          }
+          // mqtt, qrcode.react and lamejs are imported lazily: Rollup gives them
+          // their own on-demand chunks, so they're deliberately not grouped here.
           if (id.includes('node_modules/lucide-react')) {
             return 'vendor-icons';
           }

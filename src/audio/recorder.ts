@@ -1,4 +1,3 @@
-import { Mp3Encoder } from '@breezystack/lamejs';
 
 function floatTo16BitPCM(floatSamples: Float32Array): Int16Array {
   const output = new Int16Array(floatSamples.length);
@@ -9,7 +8,9 @@ function floatTo16BitPCM(floatSamples: Float32Array): Int16Array {
   return output;
 }
 
-export function audioBufferToMp3Blob(audioBuffer: AudioBuffer, kbps = 192): Blob {
+export async function audioBufferToMp3Blob(audioBuffer: AudioBuffer, kbps = 192): Promise<Blob> {
+  // The encoder is only needed when exporting, so it loads on demand.
+  const { Mp3Encoder } = await import('@breezystack/lamejs');
   const channels = audioBuffer.numberOfChannels;
   const sampleRate = audioBuffer.sampleRate;
   const mp3encoder = new Mp3Encoder(channels, sampleRate, kbps);
@@ -19,7 +20,13 @@ export function audioBufferToMp3Blob(audioBuffer: AudioBuffer, kbps = 192): Blob
   const left = floatTo16BitPCM(audioBuffer.getChannelData(0));
   const right = channels > 1 ? floatTo16BitPCM(audioBuffer.getChannelData(1)) : undefined;
 
-  for (let i = 0; i < left.length; i += sampleBlockSize) {
+  // ~6s of audio per slice, then yield so MIDI, the UI and audio scheduling keep
+  // running while a long recording encodes.
+  const blocksPerSlice = 256;
+  for (let i = 0, block = 0; i < left.length; i += sampleBlockSize, block++) {
+    if (block > 0 && block % blocksPerSlice === 0) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
     const leftChunk = left.subarray(i, i + sampleBlockSize);
     const rightChunk = right ? right.subarray(i, i + sampleBlockSize) : undefined;
     const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
@@ -86,7 +93,7 @@ export class AudioRecorder {
           if (this.ctx) {
             const arrayBuffer = await audioBlob.arrayBuffer();
             const audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
-            const mp3Blob = audioBufferToMp3Blob(audioBuffer, 192);
+            const mp3Blob = await audioBufferToMp3Blob(audioBuffer, 192);
             this.downloadBlob(mp3Blob, 'mp3');
             return;
           }

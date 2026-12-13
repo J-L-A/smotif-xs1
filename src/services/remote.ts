@@ -1,4 +1,4 @@
-import mqtt, { type MqttClient } from 'mqtt';
+import type { MqttClient } from 'mqtt';
 import {
   SecureChannel,
   deriveSessionKeys,
@@ -93,7 +93,12 @@ export class RemoteService {
     this.isHost = role === 'host';
     this.sessionId = code;
 
-    const { topicId, key } = await deriveSessionKeys(code);
+    // mqtt.js is ~350 KB: load it only when the remote link actually connects,
+    // so it never delays the first paint or the first note.
+    const [{ topicId, key }, { default: mqtt }] = await Promise.all([
+      deriveSessionKeys(code),
+      import('mqtt'),
+    ]);
     if (gen !== this.generation) return; // superseded while deriving
     this.topicBase = `smotif/v2/s/${topicId}`;
     this.channel = new SecureChannel(key);

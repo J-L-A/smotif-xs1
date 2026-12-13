@@ -31,12 +31,18 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
+  // Only handle same-origin GET requests. Sample banks come from other origins and
+  // are cached by the audio engine itself.
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  // Hashed build assets never change: serve from cache without re-downloading.
+  const immutable = url.pathname.startsWith('/assets/');
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
+        if (immutable) return cachedResponse;
         // Return cache hit, but fetch in background to update cache for next time
         fetch(event.request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
