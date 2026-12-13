@@ -1717,7 +1717,9 @@ export class SynthEngine {
         if (pluckMod) instrument.output.addInsert(pluckMod as any);
         break;
       case 'nexus-hollywood-brass':
-        instrument = Soundfont(this.ctx, { ...opts, kit: 'FluidR3_GM', instrument: 'brass_section' } as any);
+        // MusyngKite brass: the only acoustic brass set with valid sustain loops
+        // (FluidR3's loop points run past the end of its 3.16s samples).
+        instrument = Soundfont(this.ctx, { ...opts, instrument: 'brass_section' } as any);
         const hwChorus = this.createRolandChorusEffect();
         if (hwChorus) instrument.output.addInsert(hwChorus as any);
         break;
@@ -1779,7 +1781,8 @@ export class SynthEngine {
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'drawbar_organ' } as any);
         break;
       case 'synth-brass':
-        instrument = Soundfont(this.ctx, { ...opts, instrument: 'synth_brass_1' } as any);
+        // FluidR3 kit: MusyngKite's synth_brass_1 loop points overrun its samples
+        instrument = Soundfont(this.ctx, { ...opts, kit: 'FluidR3_GM', instrument: 'synth_brass_1' } as any);
         break;
       case 'mellotron-strings':
         instrument = Mellotron(this.ctx, { ...opts, instrument: 'TRON 16VLNS' } as any);
@@ -2368,6 +2371,16 @@ export class SynthEngine {
         const log = this._captureLog;
         const srcs = log.filter((e) => e.kind === 'src').map((e) => e.node as AudioBufferSourceNode);
         const gains = log.filter((e) => e.kind === 'gain').map((e) => e.node as GainNode);
+        // Guard against bad soundfont loop data: some published loop points end past
+        // the end of the recording. The browser clamps the loop to the buffer end, so
+        // it repeats the fade-out tail (or, for pizzicato, the whole pluck): an audible
+        // "weird loop". Such samples play once instead.
+        for (const src of srcs) {
+          const buf = src.buffer;
+          if (src.loop && buf && src.loopEnd > buf.duration + 0.001) {
+            src.loop = false;
+          }
+        }
         voiceRecord.sources = srcs;
         voiceRecord.release = voiceRelease;
 

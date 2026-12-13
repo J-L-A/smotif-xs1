@@ -36,10 +36,9 @@ export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = fa
       if (isRemote) {
         targetLevel = remoteLevelRef.current;
       } else if (engine.isInitialized) {
-        // Skip the expensive analyser read when already near silence
-        if (currentLevel > 0.005 || peakLevel > 0.005) {
-          targetLevel = engine.getMasterLevel(); // 0 to 1
-        }
+        // Always read: it's 128 samples per frame. (Skipping the read while the meter
+        // was at zero meant it could never leave zero.)
+        targetLevel = engine.getMasterLevel(); // 0 to 1
       }
 
       if (!Number.isFinite(targetLevel) || isNaN(targetLevel)) {
