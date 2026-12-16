@@ -36,7 +36,7 @@ export interface TriggeredVoice {
   /** AudioBufferSourceNodes instantiated for this voice */
   sources?: AudioBufferSourceNode[];
   /** Per-sample parts: buffer source + its smplr envelope gain (when the layout is recognised) */
-  parts?: { src: AudioBufferSourceNode; env?: GainNode }[];
+  parts?: { src: AudioBufferSourceNode; env?: GainNode; vel?: GainNode }[];
   /** Release time (s) computed at note-on */
   release?: number;
   /** Start time and time-constant of the exponential release currently applied */
@@ -2293,13 +2293,17 @@ export class SynthEngine {
     }
   }
 
-  private getAcousticCutoffHz(velocity: number, layerType: LayerType): number {
+  private getAcousticCutoffHz(velocity: number, layerType: LayerType, tone = 1): number {
     const curve = VELOCITY_BRIGHTNESS[layerType];
-    // Pads / strings / organ: no per-voice filter (saves CPU on long sustained layers)
-    if (!curve) return 20000;
+    const t = Math.max(0.05, Math.min(1, tone));
+    // Pads / strings / organ: no per-voice filter unless the patch darkens them
+    // (saves CPU on long sustained layers)
+    if (!curve) return t >= 0.999 ? 20000 : Math.round(Math.max(350, 18000 * t * t));
     const [base, range, shape] = curve;
     const vNorm = Math.max(1, Math.min(127, velocity)) / 127;
-    return Math.round(base + Math.pow(vNorm, shape) * range);
+    const hz = base + Math.pow(vNorm, shape) * range;
+    // Patch tone scales the whole velocity curve (felt piano, dark EP, ...)
+    return Math.round(Math.max(350, hz * t * t));
   }
 
   private handleVoiceEnded(note: number, voice: TriggeredVoice) {
@@ -2361,10 +2365,14 @@ export class SynthEngine {
       if (shiftedNote < 0 || shiftedNote > 127) continue;
 
       // Dexibell T2L Register & Layer-Specific Acoustic Release Time:
-      const voiceRelease = this.getAcousticVoiceReleaseTime(shiftedNote, layer.type);
+      // Patch voicing scales it (tight stabs vs. long ambient tails).
+      const voiceRelease = Math.min(
+        12,
+        this.getAcousticVoiceReleaseTime(shiftedNote, layer.type) * (layer.release ?? 1)
+      );
 
-      // Velocity-dependent dynamic harmonic brightness (felt hammer timbre):
-      const dynamicCutoff = this.getAcousticCutoffHz(velocity, layer.type);
+      // Velocity-dependent dynamic harmonic brightness (felt hammer timbre), darkened by patch tone:
+      const dynamicCutoff = this.getAcousticCutoffHz(velocity, layer.type, layer.tone ?? 1);
 
       const voiceRecord: TriggeredVoice = {
         instrument,
@@ -2404,12 +2412,12 @@ export class SynthEngine {
         voiceRecord.sources = srcs;
         voiceRecord.release = voiceRelease;
 
-        const parts: { src: AudioBufferSourceNode; env?: GainNode }[] = [];
+        const parts: { src: AudioBufferSourceNode; env?: GainNode; vel?: GainNode }[] = [];
         if (srcs.length === 1 && gains.length >= 2) {
-          parts.push({ src: srcs[0], env: gains[gains.length - 1] });
+          parts.push({ src: srcs[0], env: gains[gains.length - 1], vel: gains[gains.length - 2] });
         } else if (srcs.length > 0 && gains.length === srcs.length * 2) {
           for (let s = 0; s < srcs.length; s++) {
-            parts.push({ src: srcs[s], env: gains[s * 2 + 1] });
+            parts.push({ src: srcs[s], env: gains[s * 2 + 1], vel: gains[s * 2] });
           }
         } else {
           for (const s of srcs) {
@@ -2417,6 +2425,19 @@ export class SynthEngine {
           }
         }
         voiceRecord.parts = parts;
+
+        // Patch attack: swell the voice in on its velocity gain (smplr never schedules
+        // that node, so this cannot fight the release envelope on key-up).
+        const attack = layer.attack ?? 0;
+        if (attack > 0.005 && this.ctx) {
+          const t0 = this.ctx.currentTime;
+          for (const part of parts) {
+            if (!part.vel) continue;
+            const target = part.vel.gain.value;
+            part.vel.gain.setValueAtTime(0.0001, t0);
+            part.vel.gain.linearRampToValueAtTime(target, t0 + attack);
+          }
+        }
       } catch {} finally {
         this._captureLog = null;
       }

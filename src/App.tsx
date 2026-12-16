@@ -488,6 +488,9 @@ function App() {
       defaultReverbSend: l.reverbSend,
       octaveShift: l.octaveShift,
       pan: l.pan,
+      attack: l.attack,
+      release: l.release,
+      tone: l.tone,
     }));
 
     const isUserPatch = currentPatch.id.startsWith('user-');

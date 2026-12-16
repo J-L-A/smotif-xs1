@@ -31,6 +31,9 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
       defaultReverbSend: l.reverbSend,
       octaveShift: l.octaveShift,
       pan: l.pan,
+      attack: l.attack,
+      release: l.release,
+      tone: l.tone,
     }))
   );
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -53,6 +56,9 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
         defaultReverbSend: l.reverbSend,
         octaveShift: l.octaveShift,
         pan: l.pan,
+        attack: l.attack,
+        release: l.release,
+        tone: l.tone,
       }))
     );
     setIsAddingSound(false);

@@ -116,6 +116,10 @@ export interface LayerConfig {
   defaultReverbSend: number; // 0-1
   octaveShift: number; // -2 to +2
   pan: number; // -1 to 1
+  /** Patch voicing (optional, defaults keep the raw instrument) */
+  attack?: number; // seconds of fade-in per note: 0 = instant, 0.3 = soft, 1.5+ = swell
+  release?: number; // multiplier on the natural release: 0.5 = tight, 2 = long tail
+  tone?: number; // 0.2-1 brightness: 1 = open, 0.5 = warm, 0.3 = felt/dark
 }
 
 export interface LayerState extends LayerConfig {
@@ -146,9 +150,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     description: 'Quintessential modern worship ballad piano: Steinway Grand + CP80 + Warm Pad + Shimmer',
     layers: [
       { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.1 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.1, tone: 0.7 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 1.2, release: 1.6, tone: 0.6 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2, attack: 2, release: 2 },
     ],
   },
   {
@@ -157,10 +161,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Massive worship anthem piano with 8va halo shimmer, lush sweep & symphonic strings',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 118, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.25 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 118, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 1.1 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.25, attack: 0.8, release: 1.8 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.2, attack: 0.5, release: 1.4, tone: 0.85 },
+      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.5, release: 1.8, tone: 0.8 },
     ],
   },
   {
@@ -169,22 +173,22 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Chorused vintage EP floating in ethereal choir, warm pad and soft shimmer',
     layers: [
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1, release: 1.2, tone: 0.7 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 1.5, release: 1.8, tone: 0.5 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.8, release: 1.8, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2.5, release: 2 },
     ],
   },
   {
     id: 'tws-sunday-keys-master',
     name: 'TWS Sunday Keys Master',
     category: 'Worship',
-    description: 'Peter James inspired flagship worship stack: Grand + CP80 + Strings + Resonant Sweep',
+    description: 'Tight, upfront church-band keys: bright Grand + CP80 with a gospel organ bed and quick strings',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 112, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.15 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 112, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.8 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.15, attack: 0.35, tone: 0.9 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 58, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2, attack: 0.15, release: 0.7, tone: 0.6 },
     ],
   },
   {
@@ -193,10 +197,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Pure floating atmospheric ambient pad: Triton atmosphere, warm analog pad & choir aahs',
     layers: [
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 90, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2 },
-      { type: 'korg-triton-pad', label: 'TRITON AIR', color: '#aa00ff', defaultVolume: 85, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.9, octaveShift: 1, pan: 0 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 0, pan: 0 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 90, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 2.5, release: 2.5, tone: 0.55 },
+      { type: 'korg-triton-pad', label: 'TRITON AIR', color: '#aa00ff', defaultVolume: 85, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2, attack: 3, release: 2.5, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.9, octaveShift: 1, pan: 0, attack: 3.5, release: 2.5 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 0, pan: 0, attack: 2, release: 2.5, tone: 0.6 },
     ],
   },
   {
@@ -205,10 +209,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Soft delicate grand piano with Tron flute breath and warm celestial shimmer',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
-      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.15 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 1.4, tone: 0.32 },
+      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.15, attack: 0.6, release: 1.4, tone: 0.7 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2, attack: 3, release: 2.2 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 2, release: 2, tone: 0.45 },
     ],
   },
   {
@@ -217,10 +221,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'High-energy driving grand piano with steel guitar accents, CP80 and symphonic strings',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0 },
-      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.25 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.2 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.25, release: 0.7 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.2, release: 0.7 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, tone: 0.9 },
     ],
   },
   {
@@ -229,10 +233,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Gospel powerhouse: Concert Grand + Drawbar B3 Organ + M1 Piano + Space Choir',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
-      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2 },
-      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, attack: 0.05, release: 0.7, tone: 0.8 },
+      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15, release: 0.8 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 1, release: 1.4, tone: 0.9 },
     ],
   },
 
@@ -243,10 +247,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Massive 4-layer stack: Grand + CP80 + Strings + Sweep Pad',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.8, octaveShift: 1, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, tone: 0.9 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, tone: 0.85 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.6, release: 1.4, tone: 0.85 },
+      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.8, octaveShift: 1, pan: 0, attack: 2, release: 2 },
     ],
   },
   {
@@ -255,20 +259,20 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Piano',
     description: 'Iconic West Coast layered piano with rich chorus pad and octave strings',
     layers: [
-      { type: 'splendid-grand-piano', label: 'PIANO', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'pad-lush', label: 'CHORUS PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.5, octaveShift: 1, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'PIANO', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 1.1 },
+      { type: 'pad-lush', label: 'CHORUS PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.8 },
+      { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.5, octaveShift: 1, pan: 0, attack: 0.8, release: 1.5, tone: 0.9 },
     ],
   },
   {
     id: 'intimate-felt',
-    name: 'Intimate Shimmer Grand',
+    name: 'Intimate Felt Piano',
     category: 'Worship',
-    description: 'Soft concert piano wrapped in halo shimmer and warm pad',
+    description: 'Dark, muted felt piano over a low sub-octave pad and distant strings: for quiet moments',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, release: 1.5, tone: 0.25 },
+      { type: 'pad-warm', label: 'SUB PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: -1, pan: 0, attack: 2.5, release: 2.2, tone: 0.35 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 45, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2, attack: 2, release: 2, tone: 0.5 },
     ],
   },
   {
@@ -277,9 +281,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Piano',
     description: 'Lush ballad piano with symphonic strings and choral breath',
     layers: [
-      { type: 'splendid-grand-piano', label: 'PIANO', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'PIANO', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 1.4, tone: 0.85 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 0.9, release: 1.6, tone: 0.85 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.6, release: 1.8, tone: 0.8 },
     ],
   },
   {
@@ -288,9 +292,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Piano',
     description: 'Punchy acoustic grand layered with CP80 and acoustic steel accents',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.2, octaveShift: 0, pan: 0 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15 },
-      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.6 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
     ],
   },
   {
@@ -311,9 +315,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     description: 'Legendary SA digital EP stack: MKS-20 EP 1 + RD-1000 EP 2 + Space Choir',
     layers: [
       { type: 'roland-mks20-ep', label: 'MKS-20 EP', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
-      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
-      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, tone: 0.9 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.8 },
+      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
     ],
   },
   {
@@ -322,10 +326,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Iconic 80s Whitney/David Foster stack: RD-1000 + Concert Grand + Halo Shimmer',
     layers: [
-      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.15 },
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.2 },
+      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.15, release: 1.2 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15, release: 1.1, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2, attack: 2, release: 2 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.2, attack: 0.7, release: 1.5, tone: 0.85 },
     ],
   },
   {
@@ -334,9 +338,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Punchy 80s phase distortion digital EP with warm analog pad',
     layers: [
-      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.15 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.5, octaveShift: 1, pan: 0.2 },
+      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.15, attack: 0.4, tone: 0.55 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.5, octaveShift: 1, pan: 0.2, release: 0.8 },
     ],
   },
   {
@@ -345,9 +349,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Crisp Casio bell tine electric piano floating on sweep pad',
     layers: [
-      { type: 'casio-celviano-ep', label: 'CASIO EP', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2 },
-      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
+      { type: 'casio-celviano-ep', label: 'CASIO EP', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: -0.2, release: 1.2, tone: 0.85 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.8, tone: 0.8 },
+      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.3, release: 1.2, tone: 0.8 },
     ],
   },
   {
@@ -356,9 +360,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Warm analog polysynth electric piano with lush chorus II and FM bite',
     layers: [
-      { type: 'roland-juno-ep', label: 'JUNO KEYS', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: 0 },
-      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2 },
+      { type: 'roland-juno-ep', label: 'JUNO KEYS', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.03, release: 1.2, tone: 0.6 },
+      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.2, tone: 0.9 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2, attack: 0.8, release: 1.6, tone: 0.5 },
     ],
   },
   {
@@ -367,9 +371,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Vibrant Japanese fusion EP stack: Casio CZ + Roland MKS-20 + Synth Brass',
     layers: [
-      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.25 },
-      { type: 'roland-mks20-ep', label: 'MKS-20 EP', color: '#00e5ff', defaultVolume: 95, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25 },
-      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0 },
+      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.25, release: 0.5 },
+      { type: 'roland-mks20-ep', label: 'MKS-20 EP', color: '#00e5ff', defaultVolume: 95, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25, release: 0.7 },
+      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.02, release: 0.5, tone: 0.9 },
     ],
   },
   {
@@ -378,9 +382,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Lush chorused electric piano layered with FM tines and warm pad',
     layers: [
-      { type: 'ep-chorus', label: 'CHORUS EP', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2 },
+      { type: 'ep-chorus', label: 'CHORUS EP', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, tone: 0.85 },
       { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.7 },
     ],
   },
   {
@@ -389,9 +393,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Warm Wurlitzer 200A bathed in sweep pad and shimmer reverb',
     layers: [
-      { type: 'electric-piano-wurlitzer', label: 'WURLY', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.15 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: -0.15 },
+      { type: 'electric-piano-wurlitzer', label: 'WURLY', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, release: 1.2, tone: 0.65 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.15, attack: 2, release: 2, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: -0.15, attack: 2.5, release: 2.2 },
     ],
   },
   {
@@ -400,8 +404,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Classic bell-like chorused electric piano with string ensemble',
     layers: [
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: 0 },
+      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8, tone: 0.8 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: 0, attack: 0.5, tone: 0.8 },
     ],
   },
   {
@@ -410,9 +414,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Pristine 80s FM tines layered with acoustic grand and choir',
     layers: [
-      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2 },
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, release: 1.2 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.2, release: 1.1, tone: 0.6 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 1.5, release: 1.8, tone: 0.85 },
     ],
   },
 
@@ -423,8 +427,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Keys',
     description: 'Funky percussive clavinet with vibraphone resonance',
     layers: [
-      { type: 'clavinet', label: 'CLAV', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.15, octaveShift: 0, pan: 0 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'clavinet', label: 'CLAV', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.15, octaveShift: 0, pan: 0, release: 0.4 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.6, tone: 0.9 },
     ],
   },
   {
@@ -433,9 +437,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Keys',
     description: 'Groovy clavinet stacked with CP80 and solid electric bass',
     layers: [
-      { type: 'clavinet', label: 'CLAV', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.2, octaveShift: 0, pan: -0.2 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2 },
-      { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.1, octaveShift: -1, pan: 0 },
+      { type: 'clavinet', label: 'CLAV', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.2, octaveShift: 0, pan: -0.2, release: 0.45 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2, release: 0.6, tone: 0.9 },
+      { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.1, octaveShift: -1, pan: 0, release: 0.5, tone: 0.8 },
     ],
   },
   {
@@ -444,9 +448,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Keys',
     description: 'Organic acoustic guitar steel pick layered with grand piano and vibes',
     layers: [
-      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.2 },
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 95, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.2, release: 0.8 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 95, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2, release: 0.9, tone: 0.85 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 0.8, tone: 0.9 },
     ],
   },
 
@@ -457,9 +461,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Orchestral',
     description: 'Lush cinematic harp layered with strings and filter sweep',
     layers: [
-      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.9, octaveShift: -1, pan: 0.2 },
+      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, release: 1.2 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 0.6, release: 1.5, tone: 0.85 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.9, octaveShift: -1, pan: 0.2, attack: 2.5, release: 2.2, tone: 0.7 },
     ],
   },
   {
@@ -468,9 +472,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Orchestral',
     description: 'Warm symphonic strings with Mellotron flute and space choir',
     layers: [
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 105, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.15 },
-      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 105, defaultReverbSend: 0.65, octaveShift: 0, pan: -0.15, attack: 1, release: 1.8, tone: 0.8 },
+      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2, attack: 0.5, release: 1.4, tone: 0.75 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.8, release: 1.8, tone: 0.75 },
     ],
   },
   {
@@ -479,8 +483,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Orchestral',
     description: 'Powerful acoustic brass section layered with orchestral strings and harp',
     layers: [
-      { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2 },
+      { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, attack: 0.08, release: 0.9 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2, attack: 0.3, release: 1.1, tone: 0.9 },
       { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
     ],
   },
@@ -492,8 +496,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Strings',
     description: 'Classic tape-based 60s Mellotron strings layered with Mellotron flute',
     layers: [
-      { type: 'mellotron-strings', label: 'STRINGS', color: '#ff3d71', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.25 },
-      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.25 },
+      { type: 'mellotron-strings', label: 'STRINGS', color: '#ff3d71', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.25, attack: 0.15, tone: 0.7 },
+      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.25, attack: 0.1, tone: 0.8 },
     ],
   },
   {
@@ -502,9 +506,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Strings',
     description: 'Delicate plucked pizzicato strings floating on ambient shimmer',
     layers: [
-      { type: 'pizzicato-strings', label: 'PIZZ STR', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2 },
+      { type: 'pizzicato-strings', label: 'PIZZ STR', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.5 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2, attack: 0.8, release: 1.4, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.85, octaveShift: 1, pan: 0.2, attack: 2, release: 2 },
     ],
   },
   {
@@ -513,8 +517,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Strings',
     description: 'Rich orchestral string section layered with sacred drawbar organ',
     layers: [
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.7, release: 1.6, tone: 0.85 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, attack: 0.3, release: 1.3, tone: 0.6 },
     ],
   },
 
@@ -525,9 +529,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Cutting sawtooth lead stacked with punchy synth brass and FM bite',
     layers: [
-      { type: 'synth-lead', label: 'SAW LEAD', color: '#ff3d00', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: 0 },
-      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 80, defaultReverbSend: 0.5, octaveShift: -1, pan: 0 },
-      { type: 'dx7-fm', label: 'FM BITE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
+      { type: 'synth-lead', label: 'SAW LEAD', color: '#ff3d00', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.5 },
+      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 80, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.03, release: 0.6, tone: 0.9 },
+      { type: 'dx7-fm', label: 'FM BITE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.7 },
     ],
   },
   {
@@ -536,9 +540,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Massive synth brass with sub-octave sweep and poly pad',
     layers: [
-      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.7, octaveShift: -1, pan: 0 },
-      { type: 'pad-polysynth', label: 'POLY PAD', color: '#ff007f', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
+      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, attack: 0.06, release: 0.8 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.7, octaveShift: -1, pan: 0, attack: 1.5, release: 1.8, tone: 0.7 },
+      { type: 'pad-polysynth', label: 'POLY PAD', color: '#ff007f', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.4, release: 1.2, tone: 0.9 },
     ],
   },
   {
@@ -547,9 +551,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Expressive CS80-style sawtooth lead over brass and deep evolving sweep',
     layers: [
-      { type: 'synth-lead', label: 'LEAD', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: -1, pan: 0.2 },
+      { type: 'synth-lead', label: 'LEAD', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, release: 1.8 },
+      { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, attack: 0.5, release: 1.5, tone: 0.7 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: -1, pan: 0.2, attack: 2, release: 2, tone: 0.75 },
     ],
   },
   {
@@ -558,9 +562,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Bright polysynth pad layered with FM tines and acoustic grand piano',
     layers: [
-      { type: 'pad-polysynth', label: 'POLY PAD', color: '#ff007f', defaultVolume: 95, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2 },
-      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.5, octaveShift: 0, pan: 0.2 },
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'pad-polysynth', label: 'POLY PAD', color: '#ff007f', defaultVolume: 95, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2, release: 0.4 },
+      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.5, octaveShift: 0, pan: 0.2, release: 0.5 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.7, tone: 0.9 },
     ],
   },
 
@@ -571,9 +575,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Organ',
     description: 'Rich drawbar organ layered in octaves with space choir atmosphere',
     layers: [
-      { type: 'organ', label: 'DRAWBAR 1', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
-      { type: 'organ', label: 'DRAWBAR 2', color: '#ff9100', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: -1, pan: 0 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.65, octaveShift: 0, pan: 0 },
+      { type: 'organ', label: 'DRAWBAR 1', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.5 },
+      { type: 'organ', label: 'DRAWBAR 2', color: '#ff9100', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: -1, pan: 0, release: 0.5, tone: 0.8 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.65, octaveShift: 0, pan: 0, attack: 1, release: 1.4, tone: 0.85 },
     ],
   },
   {
@@ -582,9 +586,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Organ',
     description: 'Grand sacred organ combined with orchestral strings and concert harp',
     layers: [
-      { type: 'pipe-organ', label: 'PIPE ORGAN', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
-      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 60, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
+      { type: 'pipe-organ', label: 'PIPE ORGAN', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, release: 1.6 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1.2, release: 1.8, tone: 0.8 },
+      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 60, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2, release: 1.3, tone: 0.9 },
     ],
   },
   {
@@ -593,8 +597,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Organ',
     description: 'Smooth jazz drawbar organ with warm resonant vibraphone',
     layers: [
-      { type: 'organ', label: 'DRAWBAR', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.2 },
+      { type: 'organ', label: 'DRAWBAR', color: '#ff9100', defaultVolume: 110, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.4, tone: 0.8 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.2, release: 0.8, tone: 0.9 },
     ],
   },
 
@@ -604,19 +608,19 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Orchestral',
     description: 'Flemish harpsichord continuo over a soft chamber string section',
     layers: [
-      { type: 'harpsichord', label: 'HARPSICHORD', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.1 },
-      { type: 'strings-ensemble', label: 'CHAMBER STR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.15 },
+      { type: 'harpsichord', label: 'HARPSICHORD', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.1, release: 0.7 },
+      { type: 'strings-ensemble', label: 'CHAMBER STR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.15, attack: 0.2, release: 0.7, tone: 0.75 },
     ],
   },
   {
     id: 'late-night-tenor-sax',
     name: 'Late Night Tenor Sax',
-    category: 'Synths & Brass',
+    category: 'Synth',
     description: 'Breathy tenor sax lead over a warm Rhodes-style EP and fingered bass',
     layers: [
-      { type: 'tenor-sax', label: 'TENOR SAX', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.1 },
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: -1, pan: -0.2 },
-      { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 75, defaultReverbSend: 0.1, octaveShift: -2, pan: 0 },
+      { type: 'tenor-sax', label: 'TENOR SAX', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.1, release: 0.8 },
+      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: -1, pan: -0.2, tone: 0.6 },
+      { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 75, defaultReverbSend: 0.1, octaveShift: -2, pan: 0, release: 0.6, tone: 0.6 },
     ],
   },
 
@@ -627,9 +631,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Pad',
     description: 'Deep cinematic pad with shimmering FM bells and warm Wurlitzer',
     layers: [
-      { type: 'electric-piano-wurlitzer', label: 'WURLY', color: '#00e676', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
-      { type: 'pad-lush', label: 'DEEP PAD', color: '#aa00ff', defaultVolume: 95, defaultReverbSend: 0.9, octaveShift: 0, pan: 0 },
-      { type: 'dx7-fm', label: 'BELLS', color: '#2979ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 1, pan: 0 },
+      { type: 'electric-piano-wurlitzer', label: 'WURLY', color: '#00e676', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, release: 1.2, tone: 0.6 },
+      { type: 'pad-lush', label: 'DEEP PAD', color: '#aa00ff', defaultVolume: 95, defaultReverbSend: 0.9, octaveShift: 0, pan: 0, attack: 1.5, release: 2, tone: 0.8 },
+      { type: 'dx7-fm', label: 'BELLS', color: '#2979ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 1, pan: 0, attack: 0.2, release: 1.4 },
     ],
   },
   {
@@ -638,9 +642,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Pad',
     description: 'Airy celestial shimmer pad with ethereal choir and harp ripples',
     layers: [
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 100, defaultReverbSend: 0.9, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
-      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 100, defaultReverbSend: 0.9, octaveShift: 0, pan: -0.2, attack: 2.5, release: 2.2 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 3, release: 2, tone: 0.85 },
+      { type: 'orchestral-harp', label: 'HARP', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, release: 1.5 },
     ],
   },
   {
@@ -649,9 +653,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Pad',
     description: 'Rich warm analog pad with resonant filter sweep and symphonic strings',
     layers: [
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 100, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 85, defaultReverbSend: 0.85, octaveShift: -1, pan: 0.2 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 100, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 3, release: 2.5, tone: 0.4 },
+      { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 85, defaultReverbSend: 0.85, octaveShift: -1, pan: 0.2, attack: 4, release: 2.5, tone: 0.6 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 70, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 3, release: 2.5, tone: 0.5 },
     ],
   },
 
@@ -663,9 +667,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     description: 'The #1 most famous synth sound in history: M1 Piano 16\' + Ooh-Aah Voice + Universe Bells',
     layers: [
       { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
-      { type: 'pad-choir', label: 'OOH-AAH', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-halo', label: 'UNIVERSE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
-      { type: 'pad-lush', label: 'ANALOG PAD', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+      { type: 'pad-choir', label: 'OOH-AAH', color: '#ff3d71', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.85 },
+      { type: 'pad-halo', label: 'UNIVERSE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
+      { type: 'pad-lush', label: 'ANALOG PAD', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1.5, release: 1.8, tone: 0.7 },
     ],
   },
   {
@@ -674,10 +678,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'World-famous 90s dance, rave, and modern gospel punchy piano stack',
     layers: [
-      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'organ', label: 'ORGAN 2', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15 },
-      { type: 'electric-piano-cp80', label: 'CP80 BITE', color: '#00e676', defaultVolume: 65, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.15 },
-      { type: 'bass', label: 'BASS 1', color: '#00e676', defaultVolume: 60, defaultReverbSend: 0.1, octaveShift: -1, pan: 0 },
+      { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.5 },
+      { type: 'organ', label: 'ORGAN 2', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.4, tone: 0.9 },
+      { type: 'electric-piano-cp80', label: 'CP80 BITE', color: '#00e676', defaultVolume: 65, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.15, release: 0.5 },
+      { type: 'bass', label: 'BASS 1', color: '#00e676', defaultVolume: 60, defaultReverbSend: 0.1, octaveShift: -1, pan: 0, release: 0.4, tone: 0.85 },
     ],
   },
   {
@@ -686,10 +690,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'Signature 2000s Timbaland/Neptunes hip-hop & pop: Saw Lead + Hyper Pad + Pizz Stabs',
     layers: [
-      { type: 'synth-lead', label: 'TRITON SAW', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
-      { type: 'korg-triton-pad', label: 'HYPER PAD', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2 },
-      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2 },
-      { type: 'synth-brass', label: 'POWER BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0 },
+      { type: 'synth-lead', label: 'TRITON SAW', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, attack: 0.02, release: 0.6 },
+      { type: 'korg-triton-pad', label: 'HYPER PAD', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2, attack: 1, release: 1.6, tone: 0.85 },
+      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
+      { type: 'synth-brass', label: 'POWER BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.03, release: 0.6, tone: 0.9 },
     ],
   },
   {
@@ -698,8 +702,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'Smooth chorused studio electric piano layered with Triton airy atmosphere and crystal vibes',
     layers: [
-      { type: 'ep-chorus', label: 'TRITON EP', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
-      { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
+      { type: 'ep-chorus', label: 'TRITON EP', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15, tone: 0.85 },
+      { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.8 },
       { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 1, pan: 0 },
     ],
   },
@@ -709,10 +713,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'Iconic 1990 evolving vector synth atmosphere with sweeping motion and air flute',
     layers: [
-      { type: 'korg-wavestation', label: 'VECTOR PAD', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-sweep', label: 'WAVESEQUENCE', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.8, octaveShift: -1, pan: 0.2 },
-      { type: 'mellotron-flute', label: 'AIR FLUTE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.9, octaveShift: 1, pan: 0 },
+      { type: 'korg-wavestation', label: 'VECTOR PAD', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2, attack: 1.5, release: 2.5 },
+      { type: 'pad-sweep', label: 'WAVESEQUENCE', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.8, octaveShift: -1, pan: 0.2, attack: 3, release: 2.5, tone: 0.65 },
+      { type: 'mellotron-flute', label: 'AIR FLUTE', color: '#00e5ff', defaultVolume: 65, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1, release: 1.8, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.9, octaveShift: 1, pan: 0, attack: 3, release: 2.2 },
     ],
   },
 
@@ -723,10 +727,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Nexus',
     description: 'The undisputed king of EDM, pop ballad & anthem pianos: Compressed Grand + Wide Detuned Supersaw Pad',
     layers: [
-      { type: 'splendid-grand-piano', label: '7 HILLS GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'nexus-supersaw', label: 'SUPERSAW PAD', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2 },
-      { type: 'dx7-fm', label: 'CHIME ATTACK', color: '#2979ff', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 1, pan: 0.2 },
-      { type: 'pad-halo', label: 'SHIMMER AIR', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+      { type: 'splendid-grand-piano', label: '7 HILLS GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.8 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW PAD', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 0.02, release: 0.5, tone: 0.95 },
+      { type: 'dx7-fm', label: 'CHIME ATTACK', color: '#2979ff', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 1, pan: 0.2, release: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER AIR', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 1.5, release: 1.8 },
     ],
   },
   {
@@ -735,10 +739,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Nexus',
     description: 'Massive detuned stadium supersaw lead with stereo unison spread and resonant filter riser',
     layers: [
-      { type: 'nexus-supersaw', label: 'SUPERSAW LEAD', color: '#ff007f', defaultVolume: 115, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
-      { type: 'pad-polysynth', label: 'POLY UNISON', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2 },
-      { type: 'synth-brass', label: 'MID PUNCH', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: -1, pan: 0.2 },
-      { type: 'pad-sweep', label: 'SWEEP RISER', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW LEAD', color: '#ff007f', defaultVolume: 115, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'pad-polysynth', label: 'POLY UNISON', color: '#ff007f', defaultVolume: 80, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2, attack: 0.2, tone: 0.9 },
+      { type: 'synth-brass', label: 'MID PUNCH', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: -1, pan: 0.2, attack: 0.03, release: 0.6, tone: 0.9 },
+      { type: 'pad-sweep', label: 'SWEEP RISER', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.5, release: 1.8, tone: 0.8 },
     ],
   },
   {
@@ -747,10 +751,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Nexus',
     description: 'Powerhouse cinematic trailer brass with soaring symphonic strings and choir stabs',
     layers: [
-      { type: 'nexus-hollywood-brass', label: 'HOLLYWOOD BRASS', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.55, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 1, pan: -0.2 },
-      { type: 'pad-choir', label: 'REQUIEM CHOIR', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
-      { type: 'synth-brass', label: 'SUB BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.4, octaveShift: -1, pan: 0 },
+      { type: 'nexus-hollywood-brass', label: 'HOLLYWOOD BRASS', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.1, release: 1.2 },
+      { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 1, pan: -0.2, attack: 0.4, release: 1.3, tone: 0.9 },
+      { type: 'pad-choir', label: 'REQUIEM CHOIR', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.85 },
+      { type: 'synth-brass', label: 'SUB BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.4, octaveShift: -1, pan: 0, attack: 0.05, release: 0.9, tone: 0.85 },
     ],
   },
   {
@@ -759,10 +763,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Nexus',
     description: 'Signature punchy percussive EDM dance pluck with crystal vibraphone and floating lush pad',
     layers: [
-      { type: 'nexus-pluck', label: 'BELLA PLUCK', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
-      { type: 'vibraphone', label: 'MALLET BELL', color: '#00e5ff', defaultVolume: 80, defaultReverbSend: 0.55, octaveShift: 1, pan: 0.2 },
-      { type: 'pad-lush', label: 'FLOAT PAD', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2 },
-      { type: 'pizzicato-strings', label: 'PIZZ ATTACK', color: '#ffd600', defaultVolume: 60, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
+      { type: 'nexus-pluck', label: 'BELLA PLUCK', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, release: 0.4 },
+      { type: 'vibraphone', label: 'MALLET BELL', color: '#00e5ff', defaultVolume: 80, defaultReverbSend: 0.55, octaveShift: 1, pan: 0.2, release: 0.5 },
+      { type: 'pad-lush', label: 'FLOAT PAD', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.85, octaveShift: 0, pan: -0.2, attack: 0.8, release: 1.4, tone: 0.8 },
+      { type: 'pizzicato-strings', label: 'PIZZ ATTACK', color: '#ffd600', defaultVolume: 60, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.4 },
     ],
   },
   {
@@ -771,10 +775,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Nexus',
     description: 'Deep resonant filter sweep with celestial choir aahs, shimmer air, and warm electric piano',
     layers: [
-      { type: 'pad-sweep', label: 'NEXUS SWEEP', color: '#aa00ff', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: 0 },
-      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 75, defaultReverbSend: 0.9, octaveShift: 1, pan: -0.2 },
-      { type: 'electric-piano-wurlitzer', label: 'WARM WURLY', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0 },
+      { type: 'pad-sweep', label: 'NEXUS SWEEP', color: '#aa00ff', defaultVolume: 105, defaultReverbSend: 0.85, octaveShift: 0, pan: 0, attack: 2.5, release: 2.2, tone: 0.8 },
+      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 85, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 2, release: 2, tone: 0.85 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 75, defaultReverbSend: 0.9, octaveShift: 1, pan: -0.2, attack: 3, release: 2.2 },
+      { type: 'electric-piano-wurlitzer', label: 'WARM WURLY', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, release: 1.2, tone: 0.6 },
     ],
   },
 
@@ -785,10 +789,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Iconic 2000s reggaeton portamento saw lead stacked with Latin nylon guitar and pizz stabs',
     layers: [
-      { type: 'synth-lead', label: 'LUNY LEAD', color: '#ff3d00', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0 },
-      { type: 'nylon-guitar', label: 'NYLON GT', color: '#ffd600', defaultVolume: 85, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.2 },
-      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2 },
-      { type: 'synth-brass', label: 'SUB BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0 },
+      { type: 'synth-lead', label: 'LUNY LEAD', color: '#ff3d00', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.35 },
+      { type: 'nylon-guitar', label: 'NYLON GT', color: '#ffd600', defaultVolume: 85, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.2, release: 0.5 },
+      { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2, release: 0.35 },
+      { type: 'synth-brass', label: 'SUB BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0, attack: 0.02, release: 0.4, tone: 0.9 },
     ],
   },
   {
@@ -797,10 +801,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Moody Bad Bunny & Tainy dark felt concert grand with FM bell harmonics and sub atmosphere',
     layers: [
-      { type: 'splendid-grand-piano', label: 'MOOD GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0 },
+      { type: 'splendid-grand-piano', label: 'MOOD GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, release: 1.2, tone: 0.45 },
       { type: 'dx7-fm', label: 'BELL TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.6, octaveShift: 1, pan: 0.2 },
-      { type: 'pad-sweep', label: 'URBAN SWEEP', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2 },
-      { type: 'pad-warm', label: 'SUB PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0 },
+      { type: 'pad-sweep', label: 'URBAN SWEEP', color: '#aa00ff', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2, attack: 2, release: 2, tone: 0.7 },
+      { type: 'pad-warm', label: 'SUB PAD', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 1.5, release: 1.8, tone: 0.55 },
     ],
   },
   {
@@ -809,10 +813,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'The unmistakable rhythmic staccato string stabs from 2000s club hits',
     layers: [
-      { type: 'pizzicato-strings', label: 'STACC PIZZ', color: '#ffd600', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'OCT STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.5, octaveShift: 1, pan: -0.15 },
-      { type: 'brass-section', label: 'HORN STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15 },
-      { type: 'synth-brass', label: 'SUB PUNCH', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0 },
+      { type: 'pizzicato-strings', label: 'STACC PIZZ', color: '#ffd600', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.3 },
+      { type: 'strings-ensemble', label: 'OCT STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.5, octaveShift: 1, pan: -0.15, attack: 0.02, release: 0.4, tone: 0.95 },
+      { type: 'brass-section', label: 'HORN STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15, release: 0.4 },
+      { type: 'synth-brass', label: 'SUB PUNCH', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0, release: 0.35, tone: 0.9 },
     ],
   },
   {
@@ -821,10 +825,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Tropical Latin urban flute layered with warm vibraphone and airy choir halo',
     layers: [
-      { type: 'mellotron-flute', label: 'URBANO FLT', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0 },
+      { type: 'mellotron-flute', label: 'URBANO FLT', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 0.6, tone: 0.9 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, release: 0.6 },
+      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 1.4, release: 1.6, tone: 0.85 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
     ],
   },
   {
@@ -833,10 +837,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Rich Latin classical nylon guitar layered with steel acoustic chords and CP80 bite',
     layers: [
-      { type: 'nylon-guitar', label: 'LATIN NYLON', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.15 },
-      { type: 'acoustic-guitar-steel', label: 'STEEL STRUM', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2 },
-      { type: 'electric-piano-cp80', label: 'CP80 TONE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
-      { type: 'pad-lush', label: 'WARM AIR', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0 },
+      { type: 'nylon-guitar', label: 'LATIN NYLON', color: '#ffd600', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.15, release: 0.7 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL STRUM', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
+      { type: 'electric-piano-cp80', label: 'CP80 TONE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.6, tone: 0.9 },
+      { type: 'pad-lush', label: 'WARM AIR', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.8 },
     ],
   },
 ];

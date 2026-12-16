@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { MultiPatch } from '../../audio/engine';
 
 interface PatchSelectorBarProps {
@@ -57,6 +57,18 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
     return selectedCategory === 'ALL' || p.category.toUpperCase() === selectedCategory;
   });
 
+  // Keep the selected patch visible when it changes (LCD arrows, MIDI program change, remote).
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>('[data-active]');
+    if (!list || !row) return;
+    const top = row.offsetTop; // .patch-list is position: relative
+    if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: top - list.clientHeight / 2 + row.offsetHeight / 2, behavior: 'smooth' });
+    }
+  }, [currentPatch.id, selectedCategory]);
+
   return (
     <div className="patch-module-panel">
       {/* Module Header */}
@@ -105,79 +117,88 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
         </div>
       </div>
 
-      {/* Category Tabs */}
-      <div className="patch-category-bar">
-        {CATEGORIES.map((cat) => {
-          const count =
-            cat.id === 'ALL'
-              ? allPatches.length
-              : cat.id === 'FAV'
-              ? allPatches.filter((p) => favorites.includes(p.id)).length
-              : allPatches.filter((p) => p.category.toUpperCase() === cat.id).length;
-          if (count === 0 && cat.id !== 'ALL' && cat.id !== 'FAV') return null;
+      {/* Browser: category sidebar + patch list */}
+      <div className="patch-browser">
+        <div className="patch-cat-list" role="tablist" aria-label="Patch categories">
+          {CATEGORIES.map((cat) => {
+            const count =
+              cat.id === 'ALL'
+                ? allPatches.length
+                : cat.id === 'FAV'
+                ? favorites.filter((id) => allPatches.some((p) => p.id === id)).length
+                : allPatches.filter((p) => p.category.toUpperCase() === cat.id).length;
+            if (count === 0 && cat.id !== 'ALL' && cat.id !== 'FAV') return null;
 
-          const isActive = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              className={`patch-cat-tab ${isActive ? 'active' : ''} ${cat.id === 'FAV' ? 'fav-cat-tab' : ''} ${cat.id === 'WORSHIP' ? 'worship-cat-tab' : ''}`}
-              onClick={() => onSelectCategory(cat.id)}
-            >
-              <span className="cat-label">{cat.label}</span>
-              <span className="cat-badge">{count}</span>
-            </button>
-          );
-        })}
-      </div>
+            const isActive = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                role="tab"
+                aria-selected={isActive}
+                className={`patch-cat-row ${isActive ? 'active' : ''} ${cat.id === 'FAV' ? 'fav' : ''} ${cat.id === 'WORSHIP' ? 'worship' : ''}`}
+                onClick={() => onSelectCategory(cat.id)}
+              >
+                <span className="patch-cat-name">{cat.label}</span>
+                <span className="patch-cat-count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Presets Grid */}
-      <div className="preset-grid-container">
-        {selectedCategory === 'FAV' && filteredPatches.length === 0 ? (
-          <div className="empty-favorites-notice">
-            <span className="empty-fav-icon">★</span>
-            <div className="empty-fav-title">No Favorite Patches Yet</div>
-            <div className="empty-fav-desc">
-              Click the ★ star on any sound card or on the top LCD display to add it to your Live Favorites.
+        <div className="patch-list" ref={listRef}>
+          {selectedCategory === 'FAV' && filteredPatches.length === 0 ? (
+            <div className="empty-favorites-notice">
+              <span className="empty-fav-icon">★</span>
+              <div className="empty-fav-title">No Favorite Patches Yet</div>
+              <div className="empty-fav-desc">
+                Tap the ★ on any patch row or on the top LCD display to add it to your Live Favorites.
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="preset-grid">
-            {filteredPatches.map((patch) => {
+          ) : (
+            filteredPatches.map((patch, idx) => {
               const isActive = currentPatch.id === patch.id;
               const isFav = favorites.includes(patch.id);
               return (
-                <button
+                <div
                   key={patch.id}
-                  className={`preset-card ${isActive ? 'active' : ''} ${isFav ? 'favorited' : ''}`}
-                  onClick={() => onSelectPatch(patch)}
-                  disabled={!engineStarted || isLoading}
+                  role="button"
+                  tabIndex={engineStarted && !isLoading ? 0 : -1}
+                  aria-pressed={isActive}
+                  aria-disabled={!engineStarted || isLoading}
+                  data-active={isActive || undefined}
+                  className={`patch-row ${isActive ? 'active' : ''} ${!engineStarted || isLoading ? 'disabled' : ''}`}
+                  onClick={() => engineStarted && !isLoading && onSelectPatch(patch)}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && engineStarted && !isLoading) {
+                      e.preventDefault();
+                      onSelectPatch(patch);
+                    }
+                  }}
                   title={patch.description}
                 >
-                  <div className="preset-card-top">
-                    <span className="preset-category-tag">{patch.category}</span>
-                    <div className="preset-card-top-right">
-                      <span className="preset-layers-tag">{patch.layers.length}L</span>
-                      <button
-                        type="button"
-                        className={`preset-fav-btn ${isFav ? 'active' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleFavorite(patch.id);
-                        }}
-                        title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                        aria-label="Toggle favorite"
-                      >
-                        ★
-                      </button>
-                    </div>
-                  </div>
-                  <div className="preset-card-name">{patch.name}</div>
-                  {isActive && <div className="preset-active-indicator" />}
-                </button>
+                  <span className="patch-row-num">{String(idx + 1).padStart(2, '0')}</span>
+                  <span className="patch-row-name">{patch.name}</span>
+                  {selectedCategory !== patch.category.toUpperCase() && (
+                    <span className="patch-row-cat">{patch.category}</span>
+                  )}
+                  <span className="patch-row-layers">{patch.layers.length}L</span>
+                  <button
+                    type="button"
+                    className={`patch-row-fav ${isFav ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(patch.id);
+                    }}
+                    title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                    aria-label={isFav ? `Remove ${patch.name} from favorites` : `Add ${patch.name} to favorites`}
+                  >
+                    ★
+                  </button>
+                </div>
               );
-            })}
-          </div>
-        )}
+            })
+          )}
+        </div>
       </div>
     </div>
   );
