@@ -34,6 +34,8 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
       attack: l.attack,
       release: l.release,
       tone: l.tone,
+      keyLow: l.keyLow,
+      keyHigh: l.keyHigh,
     }))
   );
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -59,6 +61,8 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
         attack: l.attack,
         release: l.release,
         tone: l.tone,
+        keyLow: l.keyLow,
+        keyHigh: l.keyHigh,
       }))
     );
     setIsAddingSound(false);

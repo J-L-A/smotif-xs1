@@ -7,19 +7,14 @@ export type LayerType =
   | 'splendid-grand-piano'
   | 'electric-piano-cp80'
   | 'electric-piano-wurlitzer'
-  | 'ep-chorus'
   | 'dx7-fm'
-  | 'roland-mks20-ep'
   | 'roland-rd1000-ep'
   | 'casio-cz-ep'
-  | 'casio-celviano-ep'
-  | 'roland-juno-ep'
   | 'korg-m1-piano'
   | 'korg-triton-pad'
   | 'korg-wavestation'
   | 'nexus-supersaw'
   | 'nexus-pluck'
-  | 'nexus-hollywood-brass'
   | 'strings-ensemble'
   | 'pizzicato-strings'
   | 'pad-warm'
@@ -31,7 +26,6 @@ export type LayerType =
   | 'organ'
   | 'synth-brass'
   | 'brass-section'
-  | 'synth-lead'
   | 'mellotron-strings'
   | 'mellotron-flute'
   | 'orchestral-harp'
@@ -43,7 +37,28 @@ export type LayerType =
   | 'harpsichord'
   | 'pipe-organ'
   | 'tenor-sax'
-  | 'bass';
+  | 'bass'
+  | 'rhodes-mk1'
+  | 'yamaha-grand'
+  | 'honky-tonk-piano'
+  | 'upright-bass';
+
+/** Instruments removed as near-duplicates, mapped to the one that replaced them, so
+ *  patches saved by users before the cleanup still load the closest sound. */
+export const RETIRED_LAYER_TYPES: Record<string, LayerType> = {
+  'ep-chorus': 'rhodes-mk1',
+  'rhodes-suitcase': 'rhodes-mk1',
+  'roland-mks20-ep': 'rhodes-mk1',
+  'nexus-hollywood-brass': 'brass-section',
+  'synth-lead': 'nexus-supersaw',
+  'roland-juno-ep': 'pad-polysynth',
+  'casio-celviano-ep': 'roland-rd1000-ep',
+};
+
+/** Resolves a stored layer type (possibly retired) to a current instrument. */
+export function resolveLayerType(type: string): LayerType {
+  return RETIRED_LAYER_TYPES[type] ?? (type as LayerType);
+}
 
 export interface InstrumentInfo {
   type: LayerType;
@@ -59,13 +74,12 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   { type: 'splendid-grand-piano', name: 'Concert Grand Piano', category: 'Pianos & Keys', defaultColor: '#00e5ff', defaultLabel: 'GRAND', description: 'Detailed Steinway Model B concert grand' },
   { type: 'electric-piano-cp80', name: 'Yamaha CP80 E.Grand', category: 'Pianos & Keys', defaultColor: '#00e676', defaultLabel: 'CP80', description: 'Classic 80s electric grand piano' },
   { type: 'electric-piano-wurlitzer', name: 'Wurlitzer 200A', category: 'Pianos & Keys', defaultColor: '#ff9100', defaultLabel: 'WURLY', description: 'Vintage reed electric piano with bite' },
-  { type: 'ep-chorus', name: 'Motif Dyno EP (Chorus)', category: 'Pianos & Keys', defaultColor: '#00e676', defaultLabel: 'CHORUS EP', description: 'Lush chorused electric piano' },
   { type: 'dx7-fm', name: 'DX7 FM Tines', category: 'Pianos & Keys', defaultColor: '#2979ff', defaultLabel: 'FM TINES', description: 'Iconic crystal clear 80s digital EP' },
-  { type: 'roland-mks20-ep', name: 'Roland MKS-20 EP 1 (SA Chorus)', category: 'Pianos & Keys', defaultColor: '#00e5ff', defaultLabel: 'MKS-20 EP', description: 'Legendary 80s Structured Adaptive digital EP with rich chorus' },
   { type: 'roland-rd1000-ep', name: 'Roland RD-1000 Ballad EP', category: 'Pianos & Keys', defaultColor: '#2979ff', defaultLabel: 'RD-1000', description: 'Crystal clear Roland gospel & ballad bell tine EP' },
   { type: 'casio-cz-ep', name: 'Casio CZ-101 Phase Distortion EP', category: 'Pianos & Keys', defaultColor: '#ff9100', defaultLabel: 'CZ-101 EP', description: 'Punchy retro 80s phase distortion electric piano' },
-  { type: 'casio-celviano-ep', name: 'Casio Celviano Vintage EP', category: 'Pianos & Keys', defaultColor: '#00e676', defaultLabel: 'CASIO EP', description: 'Crisp digital bell EP with signature stereo chorus' },
-  { type: 'roland-juno-ep', name: 'Roland Juno-106 Velvet Keys', category: 'Pianos & Keys', defaultColor: '#ff007f', defaultLabel: 'JUNO KEYS', description: 'Warm analog polysynth electric piano with lush chorus II' },
+  { type: 'yamaha-grand', name: 'Yamaha C5 Stage Grand', category: 'Pianos & Keys', defaultColor: '#40c4ff', defaultLabel: 'C5 GRAND', description: 'Bright, focused Yamaha grand (Salamander), cuts through a band mix' },
+  { type: 'honky-tonk-piano', name: 'Honky-tonk Upright', category: 'Pianos & Keys', defaultColor: '#ffab40', defaultLabel: 'HONKY', description: 'Detuned historic upright (FreePats): saloon, gospel, rock & roll' },
+  { type: 'rhodes-mk1', name: 'Rhodes Mark I Stage 73', category: 'Pianos & Keys', defaultColor: '#ff5252', defaultLabel: 'MK I', description: 'Real 1977 Rhodes (jRhodes3d), 3 strike layers: velvet soft, barks when dug in' },
   { type: 'korg-m1-piano', name: 'Korg M1 Piano 16\' (House Legend)', category: 'Pianos & Keys', defaultColor: '#00e5ff', defaultLabel: 'M1 PIANO', description: 'World-famous 1988 punchy digital dance & gospel piano' },
   { type: 'harpsichord', name: 'Flemish Harpsichord', category: 'Pianos & Keys', defaultColor: '#ffd600', defaultLabel: 'HARPSI', description: 'Real multisampled Flemish harpsichord, full registration' },
   { type: 'clavinet', name: 'D6 Clavinet', category: 'Pianos & Keys', defaultColor: '#ff9100', defaultLabel: 'CLAV', description: 'Funky percussive electromechanical keyboard' },
@@ -90,11 +104,9 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   // Synths & Brass
   { type: 'nexus-supersaw', name: 'reFX Nexus Stadium Supersaw', category: 'Synths & Brass', defaultColor: '#ff007f', defaultLabel: 'SUPERSAW', description: 'Massive detuned unison EDM stadium lead & pad' },
   { type: 'nexus-pluck', name: 'reFX Nexus Bella Dance Pluck', category: 'Synths & Brass', defaultColor: '#ffd600', defaultLabel: 'NEXUS PLK', description: 'Signature punchy percussive EDM dance pluck' },
-  { type: 'nexus-hollywood-brass', name: 'reFX Nexus Hollywood Epic Brass', category: 'Synths & Brass', defaultColor: '#ff9100', defaultLabel: 'EPIC BRASS', description: 'Powerhouse cinematic trailer brass section' },
   { type: 'synth-brass', name: 'Motif Synth Brass', category: 'Synths & Brass', defaultColor: '#ff9100', defaultLabel: 'SYN BRASS', description: 'Punchy 80s sawtooth synth brass' },
   { type: 'brass-section', name: 'Acoustic Brass Section', category: 'Synths & Brass', defaultColor: '#ffd600', defaultLabel: 'BRASS', description: 'Dynamic orchestral brass section' },
   { type: 'tenor-sax', name: 'Tenor Saxophone', category: 'Synths & Brass', defaultColor: '#ff9100', defaultLabel: 'TENOR SAX', description: 'Expressive real tenor sax with natural vibrato' },
-  { type: 'synth-lead', name: 'Sawtooth Power Lead', category: 'Synths & Brass', defaultColor: '#ff3d00', defaultLabel: 'SAW LEAD', description: 'Cutting solo synth lead with glide feel' },
 
   // Mallets & Guitars
   { type: 'vibraphone', name: 'Concert Vibraphone', category: 'Mallets & Guitars', defaultColor: '#00e5ff', defaultLabel: 'VIBES', description: 'Warm resonant metal mallet bars' },
@@ -105,6 +117,7 @@ export const INSTRUMENT_CATALOG: InstrumentInfo[] = [
   // Organ & Bass
   { type: 'pipe-organ', name: 'Church Pipe Organ', category: 'Organ & Bass', defaultColor: '#ff9100', defaultLabel: 'PIPE ORGAN', description: 'Real recorded pipe organ, open principal stops' },
   { type: 'organ', name: 'Drawbar B3 Organ', category: 'Organ & Bass', defaultColor: '#ff9100', defaultLabel: 'ORGAN', description: 'Vintage gospel tonewheel organ' },
+  { type: 'upright-bass', name: 'Upright Jazz Bass', category: 'Organ & Bass', defaultColor: '#8bc34a', defaultLabel: 'UPRIGHT', description: 'Real pizzicato double bass (D. Smolken), for left-hand splits' },
   { type: 'bass', name: 'Fingered Electric Bass', category: 'Organ & Bass', defaultColor: '#00e676', defaultLabel: 'BASS', description: 'Solid grounded electric bass' },
 ];
 
@@ -120,6 +133,9 @@ export interface LayerConfig {
   attack?: number; // seconds of fade-in per note: 0 = instant, 0.3 = soft, 1.5+ = swell
   release?: number; // multiplier on the natural release: 0.5 = tight, 2 = long tail
   tone?: number; // 0.2-1 brightness: 1 = open, 0.5 = warm, 0.3 = felt/dark
+  /** Keyboard split: the layer only plays keys in [keyLow, keyHigh] (MIDI notes, before transpose) */
+  keyLow?: number;
+  keyHigh?: number;
 }
 
 export interface LayerState extends LayerConfig {
@@ -171,9 +187,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'tws-bethel-ambient-rhodes',
     name: 'TWS Bethel Ambient Rhodes',
     category: 'Worship',
-    description: 'Chorused vintage EP floating in ethereal choir, warm pad and soft shimmer',
+    description: 'Real Mark I Rhodes floating in ethereal choir, warm pad and soft shimmer',
     layers: [
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1, release: 1.2, tone: 0.7 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1, release: 1.2, tone: 0.7 },
       { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 1.5, release: 1.8, tone: 0.5 },
       { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.8, release: 1.8, tone: 0.8 },
       { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2.5, release: 2 },
@@ -219,9 +235,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'tws-phil-wickham-anthem',
     name: 'TWS Phil Wickham Anthem',
     category: 'Worship',
-    description: 'High-energy driving grand piano with steel guitar accents, CP80 and symphonic strings',
+    description: 'High-energy bright Yamaha grand with steel guitar accents, CP80 and symphonic strings',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.9 },
       { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.25, release: 0.7 },
       { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.2, release: 0.7 },
       { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, tone: 0.9 },
@@ -237,6 +253,128 @@ export const MULTI_PATCHES: MultiPatch[] = [
       { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 85, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, attack: 0.05, release: 0.7, tone: 0.8 },
       { type: 'korg-m1-piano', label: 'M1 PIANO', color: '#00e5ff', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: 0, pan: 0.15, release: 0.8 },
       { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.75, octaveShift: 0, pan: 0, attack: 1, release: 1.4, tone: 0.9 },
+    ],
+  },
+
+  // ─── STAGE (Nord-style stage keyboard programs: layers & splits) ───
+  {
+    id: 'stage-c5-grand',
+    name: 'Stage C5 Grand',
+    category: 'Stage',
+    description: 'Bright, focused Yamaha C5 on its own: the all-round band piano that cuts through any mix',
+    layers: [
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 120, defaultReverbSend: 0.22, octaveShift: 0, pan: 0, release: 0.9 },
+    ],
+  },
+  {
+    id: 'stage-grand-str-pad',
+    name: 'Grand + Strings + Pad',
+    category: 'Stage',
+    description: 'Stage grand up front, strings bowing in behind and a warm pad swelling underneath: one patch for a whole ballad',
+    layers: [
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 115, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 68, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2, attack: 0.7, release: 1.5, tone: 0.85 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 52, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2, attack: 1.6, release: 1.8, tone: 0.6 },
+    ],
+  },
+  {
+    id: 'stage-split-pad-grand',
+    name: 'Split: Pad | Grand',
+    category: 'Stage',
+    description: 'Left hand plays a lush string pad (up to B3), right hand a concert grand (from C4)',
+    layers: [
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.15, attack: 0.45, release: 1.5, tone: 0.85, keyHigh: 59 },
+      { type: 'pad-lush', label: 'LUSH PAD', color: '#aa00ff', defaultVolume: 70, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.15, attack: 0.9, release: 1.6, tone: 0.75, keyHigh: 59 },
+      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 118, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, keyLow: 60 },
+    ],
+  },
+  {
+    id: 'stage-mk1-classic',
+    name: 'Mark I Classic',
+    category: 'Stage',
+    description: 'A real 1977 Rhodes Mark I, nearly dry: velvet when played softly, bark when you dig in',
+    layers: [
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 120, defaultReverbSend: 0.18, octaveShift: 0, pan: 0 },
+    ],
+  },
+  {
+    id: 'stage-suitcase-pad',
+    name: 'Mk I & Warm Pad',
+    category: 'Stage',
+    description: 'Mark I Rhodes with a soft analog pad swelling in underneath',
+    layers: [
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 1.2 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 52, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.55 },
+    ],
+  },
+  {
+    id: 'stage-grand-mk1-layer',
+    name: 'Grand & Mk I Layer',
+    category: 'Stage',
+    description: 'The classic stage layer: Yamaha grand attack with a Rhodes bloom underneath each note',
+    layers: [
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 108, defaultReverbSend: 0.28, octaveShift: 0, pan: -0.1 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 82, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, release: 1.2, tone: 0.85 },
+    ],
+  },
+  {
+    id: 'stage-mk1-strings',
+    name: 'Mk I & Strings',
+    category: 'Stage',
+    description: 'Soul ballad Rhodes with a slow string section and a hint of choir',
+    layers: [
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 112, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.1 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 62, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2, attack: 0.6, release: 1.4, tone: 0.8 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 40, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.5, release: 1.6, tone: 0.75 },
+    ],
+  },
+  {
+    id: 'stage-jazz-trio-split',
+    name: 'Jazz Trio Split',
+    category: 'Stage',
+    description: 'Upright pizzicato bass in the left hand (up to E3), Mark I Rhodes from F3 up',
+    layers: [
+      { type: 'upright-bass', label: 'UPRIGHT', color: '#8bc34a', defaultVolume: 115, defaultReverbSend: 0.1, octaveShift: -1, pan: 0, keyHigh: 52 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 110, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.05, keyLow: 53 },
+    ],
+  },
+  {
+    id: 'stage-b3-bass-split',
+    name: 'B3 Organ / Bass Split',
+    category: 'Stage',
+    description: 'Fingered bass under your left hand (up to B2), drawbar organ from C3: a one-player gospel band',
+    layers: [
+      { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.08, octaveShift: 0, pan: 0, release: 0.5, keyHigh: 47 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 108, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.5, keyLow: 48 },
+    ],
+  },
+  {
+    id: 'stage-clav-wurli-split',
+    name: 'Clav / Wurli Split',
+    category: 'Stage',
+    description: 'Wurlitzer comping in the left hand (up to B3), funky clavinet on top (from C4)',
+    layers: [
+      { type: 'electric-piano-wurlitzer', label: 'WURLY', color: '#ff9100', defaultVolume: 108, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.15, tone: 0.8, keyHigh: 59 },
+      { type: 'clavinet', label: 'CLAV', color: '#ff9100', defaultVolume: 112, defaultReverbSend: 0.12, octaveShift: 0, pan: 0.15, release: 0.4, keyLow: 60 },
+    ],
+  },
+  {
+    id: 'stage-honky-tonk',
+    name: 'Honky-tonk Upright',
+    category: 'Stage',
+    description: 'Detuned historic upright piano: saloon, rock & roll and old-time gospel',
+    layers: [
+      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 118, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.9 },
+    ],
+  },
+  {
+    id: 'stage-honky-b3-gospel',
+    name: 'Honky & B3 Gospel',
+    category: 'Stage',
+    description: 'Jangly upright and tonewheel organ together, the sound of a small-town church band',
+    layers: [
+      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 110, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.15 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 72, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, attack: 0.05, release: 0.5, tone: 0.7 },
     ],
   },
 
@@ -290,9 +428,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'pop-rock-piano',
     name: 'Pop Rock Stacker',
     category: 'Piano',
-    description: 'Punchy acoustic grand layered with CP80 and acoustic steel accents',
+    description: 'Bright Yamaha C5 grand layered with CP80 and acoustic steel accents',
     layers: [
-      { type: 'splendid-grand-piano', label: 'GRAND', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 115, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.6 },
       { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.6 },
       { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
     ],
@@ -310,11 +448,11 @@ export const MULTI_PATCHES: MultiPatch[] = [
   // ─── ELECTRIC PIANOS ───
   {
     id: 'roland-mks20-legend',
-    name: 'Roland MKS-20 Gospel Legend',
+    name: 'Gospel Tine EP Legend',
     category: 'E.Piano',
-    description: 'Legendary SA digital EP stack: MKS-20 EP 1 + RD-1000 EP 2 + Space Choir',
+    description: 'Gospel EP stack: real Mark I Rhodes + RD-1000 bell EP + Space Choir',
     layers: [
-      { type: 'roland-mks20-ep', label: 'MKS-20 EP', color: '#00e5ff', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
       { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, tone: 0.9 },
       { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.8 },
       { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
@@ -345,22 +483,22 @@ export const MULTI_PATCHES: MultiPatch[] = [
   },
   {
     id: 'casio-celviano-dream',
-    name: 'Casio Celviano Shimmer EP',
+    name: 'Digital Bell EP Shimmer',
     category: 'E.Piano',
-    description: 'Crisp Casio bell tine electric piano floating on sweep pad',
+    description: 'Crisp digital bell EP floating on a sweep pad with tape flute',
     layers: [
-      { type: 'casio-celviano-ep', label: 'CASIO EP', color: '#00e676', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: -0.2, release: 1.2, tone: 0.85 },
+      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: -0.2, release: 1.2, tone: 0.85 },
       { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.8, tone: 0.8 },
       { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.3, release: 1.2, tone: 0.8 },
     ],
   },
   {
     id: 'roland-juno-velvet',
-    name: 'Roland Juno-106 Velvet Keys',
+    name: 'Velvet Poly Keys',
     category: 'E.Piano',
-    description: 'Warm analog polysynth electric piano with lush chorus II and FM bite',
+    description: 'Warm 80s polysynth keys with FM bite and a sub-octave pad',
     layers: [
-      { type: 'roland-juno-ep', label: 'JUNO KEYS', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.03, release: 1.2, tone: 0.6 },
+      { type: 'pad-polysynth', label: 'POLY PAD', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.03, release: 1.2, tone: 0.6 },
       { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.2, tone: 0.9 },
       { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: -1, pan: -0.2, attack: 0.8, release: 1.6, tone: 0.5 },
     ],
@@ -369,20 +507,20 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'tokyo-city-pop',
     name: 'Tokyo 1986 City Pop EP',
     category: 'E.Piano',
-    description: 'Vibrant Japanese fusion EP stack: Casio CZ + Roland MKS-20 + Synth Brass',
+    description: 'Vibrant Japanese fusion stack: reedy Pianet + real Mark I Rhodes + Synth Brass',
     layers: [
       { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.25, release: 0.5 },
-      { type: 'roland-mks20-ep', label: 'MKS-20 EP', color: '#00e5ff', defaultVolume: 95, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25, release: 0.7 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 95, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25, release: 0.7 },
       { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.02, release: 0.5, tone: 0.9 },
     ],
   },
   {
     id: 'galaxy-ep',
-    name: 'Galaxy Dyno EP',
+    name: 'Galaxy Tine EP',
     category: 'E.Piano',
-    description: 'Lush chorused electric piano layered with FM tines and warm pad',
+    description: 'Real Mark I Rhodes layered with FM tines and warm pad',
     layers: [
-      { type: 'ep-chorus', label: 'CHORUS EP', color: '#00e676', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, tone: 0.85 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, tone: 0.85 },
       { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
       { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.7 },
     ],
@@ -402,9 +540,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'stage-rhodes-73',
     name: 'Stage Rhodes 73',
     category: 'E.Piano',
-    description: 'Classic bell-like chorused electric piano with string ensemble',
+    description: 'Real 1977 Rhodes Mark I Stage 73 with a light string ensemble',
     layers: [
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8, tone: 0.8 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8, tone: 0.8 },
       { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: 0, attack: 0.5, tone: 0.8 },
     ],
   },
@@ -529,7 +667,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Cutting sawtooth lead stacked with punchy synth brass and FM bite',
     layers: [
-      { type: 'synth-lead', label: 'SAW LEAD', color: '#ff3d00', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.5 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW', color: '#ff007f', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.5 },
       { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 80, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.03, release: 0.6, tone: 0.9 },
       { type: 'dx7-fm', label: 'FM BITE', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.3, octaveShift: 0, pan: 0, release: 0.7 },
     ],
@@ -551,7 +689,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Synth',
     description: 'Expressive CS80-style sawtooth lead over brass and deep evolving sweep',
     layers: [
-      { type: 'synth-lead', label: 'LEAD', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, release: 1.8 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, release: 1.8 },
       { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, attack: 0.5, release: 1.5, tone: 0.7 },
       { type: 'pad-sweep', label: 'SWEEP', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.85, octaveShift: -1, pan: 0.2, attack: 2, release: 2, tone: 0.75 },
     ],
@@ -616,10 +754,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'late-night-tenor-sax',
     name: 'Late Night Tenor Sax',
     category: 'Synth',
-    description: 'Breathy tenor sax lead over a warm Rhodes-style EP and fingered bass',
+    description: 'Breathy tenor sax lead over a warm Mark I Rhodes and fingered bass',
     layers: [
       { type: 'tenor-sax', label: 'TENOR SAX', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.1, release: 0.8 },
-      { type: 'ep-chorus', label: 'RHODES', color: '#00e676', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: -1, pan: -0.2, tone: 0.6 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 70, defaultReverbSend: 0.35, octaveShift: -1, pan: -0.2, tone: 0.6 },
       { type: 'bass', label: 'BASS', color: '#00e676', defaultVolume: 75, defaultReverbSend: 0.1, octaveShift: -2, pan: 0, release: 0.6, tone: 0.6 },
     ],
   },
@@ -690,7 +828,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'Signature 2000s Timbaland/Neptunes hip-hop & pop: Saw Lead + Hyper Pad + Pizz Stabs',
     layers: [
-      { type: 'synth-lead', label: 'TRITON SAW', color: '#ff3d00', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, attack: 0.02, release: 0.6 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW', color: '#ff007f', defaultVolume: 110, defaultReverbSend: 0.45, octaveShift: 0, pan: 0, attack: 0.02, release: 0.6 },
       { type: 'korg-triton-pad', label: 'HYPER PAD', color: '#aa00ff', defaultVolume: 80, defaultReverbSend: 0.7, octaveShift: 0, pan: -0.2, attack: 1, release: 1.6, tone: 0.85 },
       { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
       { type: 'synth-brass', label: 'POWER BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.03, release: 0.6, tone: 0.9 },
@@ -700,9 +838,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'korg-triton-fusion-ep',
     name: 'Korg Triton Classic Fusion EP',
     category: 'Korg',
-    description: 'Smooth chorused studio electric piano layered with Triton airy atmosphere and crystal vibes',
+    description: 'Smooth Mark I Rhodes layered with Triton airy atmosphere and crystal vibes',
     layers: [
-      { type: 'ep-chorus', label: 'TRITON EP', color: '#00e676', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15, tone: 0.85 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15, tone: 0.85 },
       { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.8 },
       { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 1, pan: 0 },
     ],
@@ -747,11 +885,11 @@ export const MULTI_PATCHES: MultiPatch[] = [
   },
   {
     id: 'nexus-hollywood-epic-stack',
-    name: 'reFX Nexus Hollywood Epic Brass',
+    name: 'reFX Nexus Epic Brass Stack',
     category: 'Nexus',
     description: 'Powerhouse cinematic trailer brass with soaring symphonic strings and choir stabs',
     layers: [
-      { type: 'nexus-hollywood-brass', label: 'HOLLYWOOD BRASS', color: '#ff9100', defaultVolume: 120, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.1, release: 1.2 },
+      { type: 'brass-section', label: 'BRASS', color: '#ffd600', defaultVolume: 120, defaultReverbSend: 0.55, octaveShift: 0, pan: 0, attack: 0.1, release: 1.2 },
       { type: 'strings-ensemble', label: 'STRINGS 8VA', color: '#ff3d71', defaultVolume: 90, defaultReverbSend: 0.7, octaveShift: 1, pan: -0.2, attack: 0.4, release: 1.3, tone: 0.9 },
       { type: 'pad-choir', label: 'REQUIEM CHOIR', color: '#ff3d71', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.85 },
       { type: 'synth-brass', label: 'SUB BRASS', color: '#ffd600', defaultVolume: 70, defaultReverbSend: 0.4, octaveShift: -1, pan: 0, attack: 0.05, release: 0.9, tone: 0.85 },
@@ -789,7 +927,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Iconic 2000s reggaeton portamento saw lead stacked with Latin nylon guitar and pizz stabs',
     layers: [
-      { type: 'synth-lead', label: 'LUNY LEAD', color: '#ff3d00', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.35 },
+      { type: 'nexus-supersaw', label: 'SUPERSAW', color: '#ff007f', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.35 },
       { type: 'nylon-guitar', label: 'NYLON GT', color: '#ffd600', defaultVolume: 85, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.2, release: 0.5 },
       { type: 'pizzicato-strings', label: 'PIZZ STAB', color: '#ffd600', defaultVolume: 75, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.2, release: 0.35 },
       { type: 'synth-brass', label: 'SUB BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.2, octaveShift: -1, pan: 0, attack: 0.02, release: 0.4, tone: 0.9 },

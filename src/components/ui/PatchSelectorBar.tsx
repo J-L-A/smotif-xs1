@@ -21,6 +21,7 @@ const CATEGORIES = [
   { id: 'ALL', label: 'ALL' },
   { id: 'FAV', label: '★ FAV' },
   { id: 'WORSHIP', label: 'WORSHIP' },
+  { id: 'STAGE', label: 'STAGE' },
   { id: 'PIANO', label: 'PIANO' },
   { id: 'E.PIANO', label: 'E.PIANO' },
   { id: 'KEYS', label: 'KEYS' },

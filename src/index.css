@@ -1255,6 +1255,22 @@ body {
   font-weight: 800;
   letter-spacing: 1.2px;
   text-transform: uppercase;
+  position: relative;
+  text-align: center;
+}
+
+.fader-range {
+  display: block;
+  margin: 3px auto 0;
+  width: fit-content;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #6b7080;
+  background: rgba(0,0,0,0.06);
+  border-radius: 3px;
+  padding: 1px 5px;
 }
 
 /* Unified Console Fader Track (Enlarged 100mm Studio Throw) */

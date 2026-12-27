@@ -741,7 +741,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <ul className="credits-list">
                   <li><strong>Design &amp; Hardware Aesthetic:</strong> Inspired by Arturia KeyLab White Series &amp; Yamaha MOTIF XS Stage Workstations.</li>
                   <li><strong>Sound Architecture:</strong> Inspired by ThatWorshipSound, Sunday Keys, and modern ambient worship keys.</li>
-                  <li><strong>Audio Engine &amp; Sample Synthesis:</strong> Web Audio API, Smplr Audio Engine by Benjamin Gleitzman (soundfonts.gleitz.man).</li>
+                  <li><strong>Stage Programs:</strong> Layer &amp; split ideas inspired by Nord Stage style stage-keyboard programs.</li>
+                  <li><strong>Audio Engine:</strong> Web Audio API and the smplr sample engine by danigb; MIDI.js soundfonts (MusyngKite, FluidR3) by Benjamin Gleitzman.</li>
+                  <li><strong>Sampled Instruments:</strong> Splendid Grand Piano; Salamander Grand Piano by Alexander Holm (CC BY 3.0); jRhodes3d Rhodes Mark I by Jeff Learman; FreePats Honky-tonk Piano by Piotr Barcz (CC0); D. Smolken double bass; Greg Sullivan E-Pianos; Versilian Community Sample Library (CC0); Mellotron samples via archive.org.</li>
                   <li><strong>Algorithmic Acoustics:</strong> Dattorro Plate Reverb topology and dynamic mastering bus dynamics.</li>
                   <li><strong>Wireless Link:</strong> MQTT over WebSockets (EMQX / HiveMQ), encrypted with Web Crypto AES-GCM.</li>
                 </ul>

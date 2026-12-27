@@ -8,6 +8,8 @@ interface FaderProps {
   solo: boolean;
   loaded: boolean;
   reverbSend: number; // 0-1
+  /** Keyboard split zone, e.g. "C1–B2" (shown under the label) */
+  range?: string;
   onVolumeChange: (v: number) => void;
   onReverbChange: (v: number) => void;
   onMute: () => void;
@@ -16,7 +18,7 @@ interface FaderProps {
 
 export const Fader: React.FC<FaderProps> = ({
   value, label, color, muted, solo, loaded,
-  reverbSend, onVolumeChange, onReverbChange, onMute, onSolo
+  reverbSend, range, onVolumeChange, onReverbChange, onMute, onSolo
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -71,6 +73,7 @@ export const Fader: React.FC<FaderProps> = ({
       {/* Label */}
       <div className="fader-label" style={{ color }}>
         {label}
+        {range && <span className="fader-range" title="Keyboard split zone">{range}</span>}
       </div>
 
       {/* Unified Fader Slot with integrated LED Level Meter & Track */}

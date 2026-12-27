@@ -24,6 +24,17 @@ const CustomizeModal = lazy(() => import('./components/ui/CustomizeModal').then(
 const SettingsModal = lazy(() => import('./components/ui/SettingsModal').then((m) => ({ default: m.SettingsModal })));
 const RemoteModal = lazy(() => import('./components/ui/RemoteModal').then((m) => ({ default: m.RemoteModal })));
 
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const midiName = (n: number) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+/** "C1–B2" style label for a split layer, undefined for a full-keyboard layer. */
+function splitRangeLabel(low?: number, high?: number): string | undefined {
+  if (low === undefined && high === undefined) return undefined;
+  if (low === undefined) return `≤ ${midiName(high!)}`;
+  if (high === undefined) return `${midiName(low)} ≥`;
+  return `${midiName(low)}–${midiName(high)}`;
+}
+
 function App() {
   const urlParams = new URLSearchParams(window.location.search);
   const isRemoteMode = urlParams.get('remote') === 'true';
@@ -192,6 +203,8 @@ function App() {
           loaded: l.loaded,
           label: l.label,
           color: l.color,
+          keyLow: l.keyLow,
+          keyHigh: l.keyHigh,
         })),
         masterVolume,
         reverbDecay,
@@ -491,6 +504,8 @@ function App() {
       attack: l.attack,
       release: l.release,
       tone: l.tone,
+      keyLow: l.keyLow,
+      keyHigh: l.keyHigh,
     }));
 
     const isUserPatch = currentPatch.id.startsWith('user-');
@@ -1007,6 +1022,7 @@ function App() {
                         solo={layer.solo}
                         loaded={layer.loaded}
                         reverbSend={layer.reverbSend}
+                        range={splitRangeLabel(layer.keyLow, layer.keyHigh)}
                         onVolumeChange={(v) => {
                           if (isRemoteMode) {
                             setLayers((prev) => {

@@ -5,6 +5,8 @@ import {
   Mallet,
   Versilian,
   Mellotron,
+  Sampler,
+  Smolken,
   Reverb,
   CacheStorage,
   type Smplr,
@@ -16,6 +18,8 @@ import { drumEngine } from './drumEngine';
 import { WorshipPadSynth } from './worshipPad';
 
 import type { LayerConfig, LayerState, LayerType, MultiPatch } from './patches';
+import { resolveLayerType } from './patches';
+import { rhodesMk1Preset, salamanderGrandPreset, honkyTonkPreset } from './freeLibraries';
 
 // Re-exported so existing `from './audio/engine'` imports keep working.
 export * from './patches';
@@ -55,17 +59,16 @@ const VELOCITY_BRIGHTNESS: Partial<Record<LayerType, [base: number, range: numbe
   // Acoustic pianos
   'splendid-grand-piano':     [2800, 17200, 1.35], // felt hammers: warm soft, brilliant hard
   'korg-m1-piano':            [5200, 14800, 0.9],  // bright digital piano, little velocity filtering
+  'yamaha-grand':             [4200, 15800, 1.1],  // Yamaha: brighter and more forward than the Steinway
+  'honky-tonk-piano':         [3000, 15000, 1.0],  // worn hammers, always a bit jangly
+  'rhodes-mk1':               [2200, 15000, 1.5],  // real tines: velvet soft, bark comes from the samples
 
   // Electric pianos
   'electric-piano-cp80':      [2600, 15000, 1.2],  // bright electric grand
   'electric-piano-wurlitzer': [1300,  9500, 1.7],  // dark and round, reedy bark when struck hard
-  'ep-chorus':                [1800, 12500, 1.45], // Rhodes-style: mellow, bell bark at the top
-  'roland-mks20-ep':          [2400, 12000, 1.3],  // smooth digital tine
   'roland-rd1000-ep':         [3600, 16000, 1.1],  // glassy ballad bell
   'dx7-fm':                   [5500, 14500, 0.8],  // FM: crystalline at every dynamic
   'casio-cz-ep':              [3000, 12000, 0.9],  // nasal, punchy, opens quickly
-  'casio-celviano-ep':        [3200, 13500, 1.2],  // crisp digital bell
-  'roland-juno-ep':           [1100,  7500, 1.9],  // warm analog keys, only bright when pushed
   'clavinet':                 [2000, 16000, 1.0],  // funky: velocity = bite
   'harpsichord':              [6000, 14000, 1.0],  // plucked: always bright, a little velocity colour
 
@@ -79,13 +82,12 @@ const VELOCITY_BRIGHTNESS: Partial<Record<LayerType, [base: number, range: numbe
 
   // Brass and leads: real brass gets dramatically brighter when played louder
   'brass-section':            [1200, 14500, 1.6],
-  'nexus-hollywood-brass':    [1800, 16000, 1.4],
   'synth-brass':              [1600, 13000, 1.3],  // filter-envelope feel
-  'synth-lead':               [3500, 15000, 1.0],
   'tenor-sax':                [1400, 14000, 1.5],  // subtone when soft, honk and growl when pushed
   'nexus-supersaw':           [4500, 15500, 0.9],
   'nexus-pluck':              [2500, 17500, 0.8],  // velocity-sensitive pluck brightness
   'bass':                     [1200,  6500, 1.3],  // round fingered bass, growl when dug in
+  'upright-bass':             [1400,  8000, 1.2],  // woody pizz, finger noise when plucked hard
 };
 
 export class SynthEngine {
@@ -779,7 +781,12 @@ export class SynthEngine {
     const sustainBonus = isPedaled ? (3.6 + this._pedalDepth * 2.0) : 1.0;
 
     // ── 1. Acoustic Concert Grand Pianos ────────────────────────
-    if (layerType === 'splendid-grand-piano' || layerType === 'korg-m1-piano') {
+    if (
+      layerType === 'splendid-grand-piano' ||
+      layerType === 'korg-m1-piano' ||
+      layerType === 'yamaha-grand' ||
+      layerType === 'honky-tonk-piano'
+    ) {
       // Top 1.5 octaves (above F6 / note 88): Real grand pianos DO NOT HAVE DAMPERS!
       if (note >= 89) {
         const naturalDecay = (3.5 + (108 - Math.min(108, note)) * 0.08 + norm * 2.5) * (isPedaled ? 1.4 : 1.0);
@@ -810,13 +817,10 @@ export class SynthEngine {
     if (
       layerType === 'electric-piano-cp80' ||
       layerType === 'electric-piano-wurlitzer' ||
-      layerType === 'ep-chorus' ||
       layerType === 'dx7-fm' ||
-      layerType === 'roland-mks20-ep' ||
       layerType === 'roland-rd1000-ep' ||
       layerType === 'casio-cz-ep' ||
-      layerType === 'casio-celviano-ep' ||
-      layerType === 'roland-juno-ep'
+      layerType === 'rhodes-mk1'
     ) {
       if (note >= 90) {
         const topRelease = (1.20 + norm * 1.5) * (isPedaled ? 2.2 : 1.0);
@@ -896,7 +900,7 @@ export class SynthEngine {
     }
 
     // ── 8. Electric Bass ───────────────────────────────────────
-    if (layerType === 'bass') {
+    if (layerType === 'bass' || layerType === 'upright-bass') {
       return 0.35 + norm * 0.40;
     }
 
@@ -904,8 +908,6 @@ export class SynthEngine {
     if (
       layerType === 'brass-section' ||
       layerType === 'synth-brass' ||
-      layerType === 'nexus-hollywood-brass' ||
-      layerType === 'synth-lead' ||
       layerType === 'nexus-supersaw'
     ) {
       return 0.45 + norm * 0.65;
@@ -1594,7 +1596,7 @@ export class SynthEngine {
         return inst;
       }
       case 'electric-piano-wurlitzer':
-      case 'ep-chorus': {
+      case 'rhodes-mk1': {
         const inst = Soundfont(this.ctx, { ...opts, instrument: 'electric_piano_1' } as any);
         const chorus = this.createChorusEffect();
         if (chorus) inst.output.addInsert(chorus as any);
@@ -1645,30 +1647,13 @@ export class SynthEngine {
           instrument = ElectricPiano(this.ctx, { ...opts, instrument: 'WurlitzerEP200' });
         }
         break;
-      case 'ep-chorus':
-        if (!canOgg) {
-          instrument = Soundfont(this.ctx, { ...opts, instrument: 'electric_piano_1' } as any);
-          const chorus = this.createChorusEffect();
-          if (chorus) instrument.output.addInsert(chorus as any);
-        } else {
-          instrument = ElectricPiano(this.ctx, { ...opts, instrument: 'WurlitzerEP200' });
-          const chorus = this.createChorusEffect();
-          if (chorus) instrument.output.addInsert(chorus as any);
-        }
-        break;
-      // Each EP below uses its own recording. Two GM kits are available (MusyngKite is
-      // smplr's default, FluidR3_GM is a different sample set), plus real multisampled
-      // EPs from the ElectricPiano library, so no two EPs share the same source.
+      // Each EP below uses its own recording (real multisampled EPs where available),
+      // so no two EPs share the same source.
       case 'dx7-fm':
         // Real Yamaha TX81Z FM piano: the same 4-op FM family as the DX7 tine sound
         instrument = ElectricPiano(this.ctx, { ...opts, instrument: 'TX81Z' });
         const fmChorus = this.createChorusEffect();
         if (fmChorus) instrument.output.addInsert(fmChorus as any);
-        break;
-      case 'roland-mks20-ep':
-        instrument = Soundfont(this.ctx, { ...opts, kit: 'FluidR3_GM', instrument: 'electric_piano_1' } as any);
-        const mksChorus = this.createRolandChorusEffect();
-        if (mksChorus) instrument.output.addInsert(mksChorus as any);
         break;
       case 'roland-rd1000-ep':
         instrument = Soundfont(this.ctx, { ...opts, kit: 'FluidR3_GM', instrument: 'electric_piano_2' } as any);
@@ -1680,16 +1665,6 @@ export class SynthEngine {
         instrument = ElectricPiano(this.ctx, { ...opts, instrument: 'PianetT' });
         const czMod = this.createCasioModulationEffect();
         if (czMod) instrument.output.addInsert(czMod as any);
-        break;
-      case 'casio-celviano-ep':
-        instrument = Soundfont(this.ctx, { ...opts, instrument: 'electric_piano_2' } as any);
-        const celvianoMod = this.createCasioModulationEffect();
-        if (celvianoMod) instrument.output.addInsert(celvianoMod as any);
-        break;
-      case 'roland-juno-ep':
-        instrument = Soundfont(this.ctx, { ...opts, kit: 'FluidR3_GM', instrument: 'pad_3_polysynth' } as any);
-        const junoChorus = this.createRolandChorusEffect();
-        if (junoChorus) instrument.output.addInsert(junoChorus as any);
         break;
       case 'korg-m1-piano':
         // The M1 piano is a bright, thin, compressed digital piano, not a concert grand
@@ -1720,13 +1695,6 @@ export class SynthEngine {
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'fx_3_crystal' } as any);
         const pluckMod = this.createNexusPluckEffect();
         if (pluckMod) instrument.output.addInsert(pluckMod as any);
-        break;
-      case 'nexus-hollywood-brass':
-        // MusyngKite brass: the only acoustic brass set with valid sustain loops
-        // (FluidR3's loop points run past the end of its 3.16s samples).
-        instrument = Soundfont(this.ctx, { ...opts, instrument: 'brass_section' } as any);
-        const hwChorus = this.createRolandChorusEffect();
-        if (hwChorus) instrument.output.addInsert(hwChorus as any);
         break;
       case 'strings-ensemble':
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'string_ensemble_1' } as any);
@@ -1807,9 +1775,6 @@ export class SynthEngine {
       case 'orchestral-harp':
         instrument = Soundfont(this.ctx, { ...opts, instrument: 'orchestral_harp' } as any);
         break;
-      case 'synth-lead':
-        instrument = Soundfont(this.ctx, { ...opts, instrument: 'lead_2_sawtooth' } as any);
-        break;
       // Real recordings from the Versilian Community Sample Library (CC0)
       case 'harpsichord':
         instrument = Versilian(this.ctx, { ...opts, instrument: 'Chordophones/Zithers/Harpsichord, Flemish - Full' } as any);
@@ -1819,6 +1784,19 @@ export class SynthEngine {
         break;
       case 'tenor-sax':
         instrument = Versilian(this.ctx, { ...opts, instrument: 'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato' } as any);
+        break;
+      // Free libraries outside the GM soundfonts (see freeLibraries.ts for sources & licences)
+      case 'yamaha-grand':
+        instrument = Sampler(this.ctx, { ...opts, preset: salamanderGrandPreset() } as any);
+        break;
+      case 'honky-tonk-piano':
+        instrument = Sampler(this.ctx, { ...opts, preset: honkyTonkPreset() } as any);
+        break;
+      case 'rhodes-mk1':
+        instrument = Sampler(this.ctx, { ...opts, preset: rhodesMk1Preset() } as any);
+        break;
+      case 'upright-bass':
+        instrument = Smolken(this.ctx, { ...opts, instrument: 'Pizzicato' } as any);
         break;
       case 'vibraphone':
         // Real multisampled vibraphone (VCSL), soft mallets: warm and round
@@ -1890,6 +1868,8 @@ export class SynthEngine {
   }
 
   async loadMultiPatch(patch: MultiPatch): Promise<void> {
+    // Patches saved before the instrument cleanup may name a retired instrument
+    patch = { ...patch, layers: patch.layers.map((l) => ({ ...l, type: resolveLayerType(l.type) })) };
     if (!this.ctx || !this.reverb || !this.masterGain) return;
 
     // 1. Immediately cut all ringing voices, buffer sources, and trails from previous patch
@@ -2006,6 +1986,7 @@ export class SynthEngine {
   }
 
   async addLayer(cfg: LayerConfig): Promise<void> {
+    cfg = { ...cfg, type: resolveLayerType(cfg.type) };
     if (!this.ctx || !this.masterGain) return;
 
     const newIdx = this._layers.length;
@@ -2361,6 +2342,8 @@ export class SynthEngine {
     // AUDIO FIRST: Start voice synthesis immediately with zero UI delay
     for (const layer of activeLayers) {
       const instrument = layer.instrument!;
+      // Keyboard split: the zone is defined on the physical key, so transpose doesn't move it
+      if ((layer.keyLow !== undefined && note < layer.keyLow) || (layer.keyHigh !== undefined && note > layer.keyHigh)) continue;
       const shiftedNote = note + layer.octaveShift * 12 + this._globalTranspose;
       if (shiftedNote < 0 || shiftedNote > 127) continue;
 
