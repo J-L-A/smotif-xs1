@@ -5853,3 +5853,83 @@ body {
 }
 .synth-chassis:has(.mobile-phone-mode) .record-btn .record-dot { background: #ff5252; }
 .synth-chassis:has(.mobile-phone-mode) .record-time { font-size: 11px; }
+
+/* Fader scale: marks are placed at their true gain positions (see Fader.tsx) */
+.fader-scale-ticks { display: block; width: 22px; }
+.fader-scale-ticks span { position: absolute; left: 0; transform: translateY(50%); white-space: nowrap; }
+.fader-value { white-space: nowrap; }
+
+/* ═══ Per-layer reverb send: usable slider + REV / DRY label ═══ */
+.fader-send,
+.synth-chassis.remote-touch-mode .fader-send {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  transform: none;
+}
+.fader-send-label {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1.3;
+}
+.fader-send-label:hover { border-color: #d0cbc3; }
+.fader-send-label.dry {
+  background: #fff3e0;
+  border-color: #ffb74d;
+  color: #e65100;
+}
+.fader-send-knob {
+  -webkit-appearance: none;
+  appearance: none;
+  width: calc(100% - 14px);
+  max-width: 120px;
+  height: 22px; /* the whole height is grabbable */
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.fader-send-knob::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--rev-color, #00bcd4) 0 var(--rev-fill, 0%), #d6d1c8 var(--rev-fill, 0%) 100%);
+}
+.fader-send-knob::-moz-range-track { height: 5px; border-radius: 3px; background: #d6d1c8; }
+.fader-send-knob::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--rev-color, #00bcd4); }
+.fader-send-knob::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid #8a8478;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.fader-send-knob::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid #8a8478;
+}
+/* Touch screens: bigger thumb and label */
+@media (pointer: coarse) {
+  .fader-send-knob { height: 30px; }
+  .fader-send-knob::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8.5px; }
+  .fader-send-knob::-moz-range-thumb { width: 22px; height: 22px; }
+  .fader-send-label { font-size: 10px; padding: 3px 8px; }
+}
+/* Short phone faders: drop the -3 mark so 0 / -6 stay readable */
+.workstation-body.mobile-phone-mode .fader-scale-ticks span:nth-child(2) { display: none; }

@@ -63,6 +63,15 @@ const IS_ELECTRON = typeof window !== 'undefined' && (window as any).electronAPI
  */
 export const COMPRESSOR_LOOKAHEAD_MS = 6;
 
+/** Maps dBFS onto the master meter scale (-48 / -24 / -12 / 0 / +6 at 0, ¼, ½, ¾, 1). */
+export function meterPosition(db: number): number {
+  if (!Number.isFinite(db) || db <= -48) return 0;
+  if (db <= -24) return ((db + 48) / 24) * 0.25;
+  if (db <= -12) return 0.25 + ((db + 24) / 12) * 0.25;
+  if (db <= 0) return 0.5 + ((db + 12) / 12) * 0.25;
+  return Math.min(1, 0.75 + (db / 6) * 0.25);
+}
+
 const VELOCITY_BRIGHTNESS: Partial<Record<LayerType, [base: number, range: number, shape: number]>> = {
   // Acoustic pianos
   'splendid-grand-piano':     [2800, 17200, 1.35], // felt hammers: warm soft, brilliant hard
@@ -1090,27 +1099,20 @@ export class SynthEngine {
     return curve;
   }
 
+  /**
+   * Master meter position (0–1) from the true sample peak, laid out like the printed meter
+   * scale: -48 dB → 0, -24 → 0.25, -12 → 0.5, 0 dBFS → 0.75, +6 → 1. Reaching the 0 mark
+   * really means the output is at full scale.
+   */
   getMasterLevel(): number {
     if (!this.analyser || !this.analyserData) return 0;
     this.analyser.getFloatTimeDomainData(this.analyserData as any);
-    
-    let sum = 0;
-    let validSamples = 0;
+    let peak = 0;
     for (let i = 0; i < this.analyserData.length; i++) {
-      const v = this.analyserData[i];
-      if (Number.isFinite(v)) {
-        sum += v * v;
-        validSamples++;
-      }
+      const v = Math.abs(this.analyserData[i]);
+      if (v > peak && Number.isFinite(v)) peak = v;
     }
-    if (validSamples === 0) return 0;
-    const rms = Math.sqrt(sum / validSamples);
-    if (!Number.isFinite(rms)) return 0;
-    
-    // Convert to a 0-1 scale roughly mapped to typical volume
-    // An RMS of 0.25 is quite loud in this setup.
-    const level = Math.min(1, Math.max(0, rms * 4));
-    return Number.isFinite(level) ? level : 0;
+    return meterPosition(peak > 0 ? 20 * Math.log10(peak) : -Infinity);
   }
 
   // ─── BBE Sound Maximizer DSP (BB2 / 882i Sonic Maximizer) ────
@@ -2450,17 +2452,21 @@ export class SynthEngine {
 
       this._captureLog = [];
       try {
-        voiceRecord.stop = instrument.start({
+        const startOptions = {
           note: shiftedNote,
           velocity,
           ampRelease: voiceRelease,
           lpfCutoffHz: dynamicCutoff,
           detune: this._pitchBend * 200,
+          // Synth pads read the patch voicing directly (samplers ignore these two)
+          attack: layer.attack,
+          tone: layer.tone,
           stopId: `v${++this._voiceSeq}`,
           onEnded: () => {
             this.handleVoiceEnded(note, voiceRecord);
           },
-        });
+        };
+        voiceRecord.stop = instrument.start(startOptions);
         const log = this._captureLog;
         const srcs = log.filter((e) => e.kind === 'src').map((e) => e.node as AudioBufferSourceNode);
         const gains = log.filter((e) => e.kind === 'gain').map((e) => e.node as GainNode);

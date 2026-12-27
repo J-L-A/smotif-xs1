@@ -189,10 +189,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'Real Mark I Rhodes floating in ethereal choir, warm pad and soft shimmer',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1, release: 1.2, tone: 0.7 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 1.5, release: 1.8, tone: 0.5 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.8, release: 1.8, tone: 0.8 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2.5, release: 2 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 82, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.1, release: 1.2, tone: 0.7 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 56, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.2, attack: 1.5, release: 1.8, tone: 0.5 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 49, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.8, release: 1.8, tone: 0.8 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 41, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2.5, release: 2 },
     ],
   },
   {
@@ -237,10 +237,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Worship',
     description: 'High-energy bright Yamaha grand with steel guitar accents, CP80 and symphonic strings',
     layers: [
-      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 120, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.9 },
-      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.25, release: 0.7 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 80, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.2, release: 0.7 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, tone: 0.9 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 88, defaultReverbSend: 0.25, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 55, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.25, release: 0.7 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 59, defaultReverbSend: 0.35, octaveShift: 0, pan: -0.2, release: 0.7 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 48, defaultReverbSend: 0.6, octaveShift: 0, pan: 0, attack: 0.25, tone: 0.9 },
     ],
   },
   {
@@ -263,7 +263,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Bright, focused Yamaha C5 on its own: the all-round band piano that cuts through any mix',
     layers: [
-      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 120, defaultReverbSend: 0.22, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 92, defaultReverbSend: 0.22, octaveShift: 0, pan: 0, release: 0.9 },
     ],
   },
   {
@@ -272,9 +272,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Stage grand up front, strings bowing in behind and a warm pad swelling underneath: one patch for a whole ballad',
     layers: [
-      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 115, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 68, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2, attack: 0.7, release: 1.5, tone: 0.85 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 52, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2, attack: 1.6, release: 1.8, tone: 0.6 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 100, defaultReverbSend: 0.3, octaveShift: 0, pan: 0 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 59, defaultReverbSend: 0.6, octaveShift: 0, pan: -0.2, attack: 0.7, release: 1.5, tone: 0.85 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 45, defaultReverbSend: 0.75, octaveShift: 0, pan: 0.2, attack: 1.6, release: 1.8, tone: 0.6 },
     ],
   },
   {
@@ -294,7 +294,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'A real 1977 Rhodes Mark I, nearly dry: velvet when played softly, bark when you dig in',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 120, defaultReverbSend: 0.18, octaveShift: 0, pan: 0 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 94, defaultReverbSend: 0.18, octaveShift: 0, pan: 0 },
     ],
   },
   {
@@ -303,8 +303,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Mark I Rhodes with a soft analog pad swelling in underneath',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 1.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 52, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.55 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 86, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 1.2 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 39, defaultReverbSend: 0.7, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.55 },
     ],
   },
   {
@@ -313,8 +313,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'The classic stage layer: Yamaha grand attack with a Rhodes bloom underneath each note',
     layers: [
-      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 108, defaultReverbSend: 0.28, octaveShift: 0, pan: -0.1 },
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 82, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, release: 1.2, tone: 0.85 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 82, defaultReverbSend: 0.28, octaveShift: 0, pan: -0.1 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 63, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, release: 1.2, tone: 0.85 },
     ],
   },
   {
@@ -323,9 +323,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Soul ballad Rhodes with a slow string section and a hint of choir',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 112, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.1 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 62, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2, attack: 0.6, release: 1.4, tone: 0.8 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 40, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.5, release: 1.6, tone: 0.75 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 98, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.1 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 54, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2, attack: 0.6, release: 1.4, tone: 0.8 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 35, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.5, release: 1.6, tone: 0.75 },
     ],
   },
   {
@@ -334,8 +334,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Upright pizzicato bass in the left hand (up to E3), Mark I Rhodes from F3 up',
     layers: [
-      { type: 'upright-bass', label: 'UPRIGHT', color: '#8bc34a', defaultVolume: 115, defaultReverbSend: 0.1, octaveShift: -1, pan: 0, keyHigh: 52 },
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 110, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.05, keyLow: 53 },
+      { type: 'upright-bass', label: 'UPRIGHT', color: '#8bc34a', defaultVolume: 101, defaultReverbSend: 0.1, octaveShift: -1, pan: 0, keyHigh: 52 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 97, defaultReverbSend: 0.25, octaveShift: 0, pan: 0.05, keyLow: 53 },
     ],
   },
   {
@@ -364,7 +364,7 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Detuned historic upright piano: saloon, rock & roll and old-time gospel',
     layers: [
-      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 118, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.9 },
+      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 109, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.9 },
     ],
   },
   {
@@ -373,8 +373,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Stage',
     description: 'Jangly upright and tonewheel organ together, the sound of a small-town church band',
     layers: [
-      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 110, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.15 },
-      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 72, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, attack: 0.05, release: 0.5, tone: 0.7 },
+      { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 105, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.15 },
+      { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 69, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, attack: 0.05, release: 0.5, tone: 0.7 },
     ],
   },
 
@@ -430,9 +430,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Piano',
     description: 'Bright Yamaha C5 grand layered with CP80 and acoustic steel accents',
     layers: [
-      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 115, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.6 },
-      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 90, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.6 },
-      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
+      { type: 'yamaha-grand', label: 'C5 GRAND', color: '#40c4ff', defaultVolume: 86, defaultReverbSend: 0.2, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'electric-piano-cp80', label: 'CP80', color: '#00e676', defaultVolume: 67, defaultReverbSend: 0.3, octaveShift: 0, pan: -0.15, release: 0.6 },
+      { type: 'acoustic-guitar-steel', label: 'STEEL GT', color: '#ff9100', defaultVolume: 45, defaultReverbSend: 0.4, octaveShift: 0, pan: 0.2, release: 0.6 },
     ],
   },
   {
@@ -452,10 +452,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Gospel EP stack: real Mark I Rhodes + RD-1000 bell EP + Space Choir',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
-      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, tone: 0.9 },
-      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.8 },
-      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 50, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 90, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15 },
+      { type: 'roland-rd1000-ep', label: 'RD-1000', color: '#2979ff', defaultVolume: 66, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, tone: 0.9 },
+      { type: 'pad-choir', label: 'CHOIR', color: '#ff3d71', defaultVolume: 51, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1.2, release: 1.6, tone: 0.8 },
+      { type: 'pad-lush', label: 'SWEEP', color: '#aa00ff', defaultVolume: 39, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
     ],
   },
   {
@@ -476,9 +476,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Punchy 80s phase distortion digital EP with warm analog pad',
     layers: [
-      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 115, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.6 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 75, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.15, attack: 0.4, tone: 0.55 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.5, octaveShift: 1, pan: 0.2, release: 0.8 },
+      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 86, defaultReverbSend: 0.35, octaveShift: 0, pan: 0, release: 0.6 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 56, defaultReverbSend: 0.75, octaveShift: 0, pan: -0.15, attack: 0.4, tone: 0.55 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 45, defaultReverbSend: 0.5, octaveShift: 1, pan: 0.2, release: 0.8 },
     ],
   },
   {
@@ -509,9 +509,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Vibrant Japanese fusion stack: reedy Pianet + real Mark I Rhodes + Synth Brass',
     layers: [
-      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 105, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.25, release: 0.5 },
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 95, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25, release: 0.7 },
-      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 70, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.02, release: 0.5, tone: 0.9 },
+      { type: 'casio-cz-ep', label: 'CZ-101 EP', color: '#ff9100', defaultVolume: 78, defaultReverbSend: 0.4, octaveShift: 0, pan: -0.25, release: 0.5 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 70, defaultReverbSend: 0.45, octaveShift: 0, pan: 0.25, release: 0.7 },
+      { type: 'synth-brass', label: 'BRASS', color: '#ff9100', defaultVolume: 52, defaultReverbSend: 0.5, octaveShift: -1, pan: 0, attack: 0.02, release: 0.5, tone: 0.9 },
     ],
   },
   {
@@ -520,9 +520,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Real Mark I Rhodes layered with FM tines and warm pad',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, tone: 0.85 },
-      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 85, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
-      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.7 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 93, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.2, tone: 0.85 },
+      { type: 'dx7-fm', label: 'FM TINES', color: '#2979ff', defaultVolume: 75, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.2 },
+      { type: 'pad-warm', label: 'WARM PAD', color: '#ff9100', defaultVolume: 53, defaultReverbSend: 0.8, octaveShift: 0, pan: 0, attack: 1, release: 1.6, tone: 0.7 },
     ],
   },
   {
@@ -542,8 +542,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'E.Piano',
     description: 'Real 1977 Rhodes Mark I Stage 73 with a light string ensemble',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8, tone: 0.8 },
-      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.65, octaveShift: 0, pan: 0, attack: 0.5, tone: 0.8 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 85, defaultReverbSend: 0.4, octaveShift: 0, pan: 0, release: 0.8, tone: 0.8 },
+      { type: 'strings-ensemble', label: 'STRINGS', color: '#ff3d71', defaultVolume: 44, defaultReverbSend: 0.65, octaveShift: 0, pan: 0, attack: 0.5, tone: 0.8 },
     ],
   },
   {
@@ -634,8 +634,8 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Strings',
     description: 'Classic tape-based 60s Mellotron strings layered with Mellotron flute',
     layers: [
-      { type: 'mellotron-strings', label: 'STRINGS', color: '#ff3d71', defaultVolume: 105, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.25, attack: 0.15, tone: 0.7 },
-      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 90, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.25, attack: 0.1, tone: 0.8 },
+      { type: 'mellotron-strings', label: 'STRINGS', color: '#ff3d71', defaultVolume: 83, defaultReverbSend: 0.5, octaveShift: 0, pan: -0.25, attack: 0.15, tone: 0.7 },
+      { type: 'mellotron-flute', label: 'FLUTE', color: '#00e5ff', defaultVolume: 71, defaultReverbSend: 0.6, octaveShift: 0, pan: 0.25, attack: 0.1, tone: 0.8 },
     ],
   },
   {
@@ -840,9 +840,9 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Korg',
     description: 'Smooth Mark I Rhodes layered with Triton airy atmosphere and crystal vibes',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 115, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15, tone: 0.85 },
-      { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 75, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.8 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 60, defaultReverbSend: 0.55, octaveShift: 1, pan: 0 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 84, defaultReverbSend: 0.45, octaveShift: 0, pan: -0.15, tone: 0.85 },
+      { type: 'korg-triton-pad', label: 'AIR PAD', color: '#aa00ff', defaultVolume: 55, defaultReverbSend: 0.8, octaveShift: 0, pan: 0.2, attack: 1.2, release: 1.6, tone: 0.8 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 44, defaultReverbSend: 0.55, octaveShift: 1, pan: 0 },
     ],
   },
   {
@@ -963,10 +963,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     category: 'Reggaeton',
     description: 'Tropical Latin urban flute layered with warm vibraphone and airy choir halo',
     layers: [
-      { type: 'mellotron-flute', label: 'URBANO FLT', color: '#00e5ff', defaultVolume: 110, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 0.6, tone: 0.9 },
-      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 85, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, release: 0.6 },
-      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 65, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 1.4, release: 1.6, tone: 0.85 },
-      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 55, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
+      { type: 'mellotron-flute', label: 'URBANO FLT', color: '#00e5ff', defaultVolume: 101, defaultReverbSend: 0.5, octaveShift: 0, pan: 0, release: 0.6, tone: 0.9 },
+      { type: 'vibraphone', label: 'VIBES', color: '#00e5ff', defaultVolume: 78, defaultReverbSend: 0.55, octaveShift: 0, pan: 0.2, release: 0.6 },
+      { type: 'pad-choir', label: 'AIR CHOIR', color: '#ff3d71', defaultVolume: 60, defaultReverbSend: 0.8, octaveShift: 0, pan: -0.2, attack: 1.4, release: 1.6, tone: 0.85 },
+      { type: 'pad-halo', label: 'SHIMMER', color: '#00e5ff', defaultVolume: 51, defaultReverbSend: 0.85, octaveShift: 1, pan: 0, attack: 2, release: 2 },
     ],
   },
   {

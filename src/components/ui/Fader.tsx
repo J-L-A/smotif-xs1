@@ -1,4 +1,21 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+
+/*
+ * Layer gain follows smplr's curve: gain = (value / 127)², i.e. 40·log10(value / 127) dB.
+ * So the top of the fader is unity (0 dB): a layer fader can never boost above 0 dB.
+ */
+const FADER_MARKS = [0, -3, -6, -12, -24, -Infinity];
+
+/** Fader position (0–1) that gives `db` decibels. */
+function dbToFader(db: number): number {
+  return Math.pow(10, db / 40);
+}
+
+function formatFaderDb(value: number): string {
+  if (value <= 0) return '-∞ dB';
+  const db = 40 * Math.log10(Math.min(127, value) / 127);
+  return `${db > -0.05 ? '0.0' : db.toFixed(1)} dB`;
+}
 
 interface FaderProps {
   value: number;     // 0-127
@@ -25,6 +42,14 @@ export const Fader: React.FC<FaderProps> = ({
   const activePointerId = useRef<number | null>(null);
 
   const percentage = Math.max(0, Math.min(1, value / 127));
+
+  // Reverb send in %, and the last wet amount so DRY can be undone with one tap
+  const revPct = Math.round(reverbSend * 100);
+  const lastWetRef = useRef(revPct > 0 ? revPct : 35);
+  useEffect(() => {
+    if (revPct > 0) lastWetRef.current = revPct;
+  }, [revPct]);
+  const toggleDry = () => onReverbChange(revPct === 0 ? lastWetRef.current / 100 : 0);
 
   const updateValueFromClientY = useCallback((clientY: number) => {
     if (!trackRef.current) return;
@@ -89,14 +114,13 @@ export const Fader: React.FC<FaderProps> = ({
         onPointerCancel={handlePointerUp}
         style={{ touchAction: 'none', userSelect: 'none' }}
       >
-        {/* Hardware calibration scale ticks */}
+        {/* Calibrated scale: each mark sits where the fader really gives that gain (top = 0 dB) */}
         <div className="fader-scale-ticks">
-          <span>+6</span>
-          <span>0</span>
-          <span>-6</span>
-          <span>-12</span>
-          <span>-24</span>
-          <span>-∞</span>
+          {FADER_MARKS.map((db) => (
+            <span key={db} style={{ bottom: `${(db === -Infinity ? 0 : dbToFader(db)) * 100}%` }}>
+              {db === -Infinity ? '-∞' : db}
+            </span>
+          ))}
         </div>
 
         {/* LED Level Meter Bar */}
@@ -125,18 +149,27 @@ export const Fader: React.FC<FaderProps> = ({
       </div>
 
       {/* Value display */}
-      <div className="fader-value">{Math.round(value)}</div>
+      <div className="fader-value" title={`Level ${Math.round(value)} / 127`}>{formatFaderDb(value)}</div>
 
-      {/* Reverb send knob (mini) */}
+      {/* Reverb send: slider + label that toggles fully dry (for fast playing) and back */}
       <div className="fader-send">
-        <div className="fader-send-label">REV</div>
+        <button
+          type="button"
+          className={`fader-send-label ${revPct === 0 ? 'dry' : ''}`}
+          onClick={toggleDry}
+          title={revPct === 0 ? 'Dry: tap to bring the reverb back' : 'Tap for a dry sound (no reverb on this layer)'}
+        >
+          {revPct === 0 ? 'DRY' : `REV ${revPct}`}
+        </button>
         <input
           type="range"
           min={0}
           max={100}
-          value={Math.round(reverbSend * 100)}
+          value={revPct}
           onChange={(e) => onReverbChange(parseInt(e.target.value) / 100)}
           className="fader-send-knob"
+          aria-label={`${label} reverb send`}
+          style={{ '--rev-fill': `${revPct}%`, '--rev-color': color } as React.CSSProperties}
         />
       </div>
 

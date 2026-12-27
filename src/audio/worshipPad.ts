@@ -1,8 +1,13 @@
-// ─── Modern Worship Studio Sweep Pad Engine ──────────────────────────
-// High-definition, low-CPU polyphonic worship pad inspired by Roland Juno-106
-// and Prophet-5: warm detuned saw + sub-octave fundamental into a resonant
-// filter sweep, shared stereo Dimension D quadrature chorus, and tape warmth.
-// Ultra-optimized for live performance: < 3% CPU, 0ms loading latency.
+// ─── Worship Layer Pad Engine ────────────────────────────────────────
+// The pad layers inside piano / keys patches (WARM PAD, SWEEP, TRITON AIR).
+// Voiced as a supporting bed: it gives the playing body without flooding the mix.
+//  - Rounded waveforms (harmonics fall off faster than a saw), small detune
+//  - No resonant "wah" on every chord: a gentle swell instead
+//  - Steady level whatever the touch, so it doesn't jump with piano dynamics
+//  - Register taper: quiet under left-hand bass notes, never bright on top
+//  - Bus EQ leaves room for the band: low cut (bass / left hand), presence dip
+//    (piano attack and vocals), and a wide stereo chorus that keeps the centre clear
+// Low CPU for live use: 2 oscillators per voice, 0 ms loading.
 
 export type WorshipPadMode = 'sweep' | 'lush' | 'warm' | 'triton';
 
@@ -10,6 +15,42 @@ export interface WorshipPadOptions {
   destination: AudioNode;
   mode?: WorshipPadMode;
   onLoadProgress?: (progress: { loaded: number; total: number; percent: number }) => void;
+}
+
+interface PadVoicing {
+  /** Harmonic roll-off exponent: 1 = sawtooth, 2 ≈ very soft / flute-like */
+  rolloff: number;
+  detuneCents: number;
+  /** Filter cutoff when the note starts, and where it settles (Hz, before tone scaling) */
+  startCutoff: number;
+  sustainCutoff: number;
+  q: number;
+  /** Default swell time (s); a patch's `attack` can lengthen it */
+  attack: number;
+  /** How much playing harder brightens / raises the pad (0 = not at all, 1 = fully) */
+  velocityDepth: number;
+  level: number;
+}
+
+const VOICINGS: Record<WorshipPadMode, PadVoicing> = {
+  // Under piano / Rhodes: soft and round, sits low in the picture
+  warm: { rolloff: 1.35, detuneCents: 4, startCutoff: 750, sustainCutoff: 2000, q: 0.5, attack: 0.6, velocityDepth: 0.2, level: 0.48 },
+  // A bit more motion and air, still no resonant peak
+  lush: { rolloff: 1.4, detuneCents: 7, startCutoff: 850, sustainCutoff: 2300, q: 0.6, attack: 0.5, velocityDepth: 0.25, level: 0.42 },
+  // Slow filter opening is the point of this one, kept gentle
+  sweep: { rolloff: 1.2, detuneCents: 8, startCutoff: 380, sustainCutoff: 2400, q: 0.9, attack: 1.4, velocityDepth: 0.3, level: 0.38 },
+  // Glassy and bright, but shelved off where vocals sit
+  triton: { rolloff: 1.15, detuneCents: 6, startCutoff: 1200, sustainCutoff: 3400, q: 0.6, attack: 0.4, velocityDepth: 0.3, level: 0.34 },
+};
+
+/**
+ * Register taper: a pad under the left hand muddies the bass, and a pad on top of the melody
+ * masks it. Full level through the middle of the keyboard (C3–C6), fading below and easing above.
+ */
+function registerGain(note: number): number {
+  if (note < 48) return Math.max(0.18, 1 - (48 - note) * 0.06); // C3 → 1, C2 → 0.28
+  if (note > 84) return Math.max(0.55, 1 - (note - 84) * 0.025);
+  return 1;
 }
 
 interface ActivePadVoice {
@@ -156,10 +197,13 @@ export class WorshipPadSynth {
   private busLfoGain: GainNode;
   private chorusLfo: OscillatorNode;
   private chorusLfoR: OscillatorNode;
+  private readonly voicing: PadVoicing;
+  private wave: PeriodicWave | null = null;
 
   constructor(ctx: AudioContext, options: WorshipPadOptions) {
     this.ctx = ctx;
     this.mode = options.mode ?? 'sweep';
+    this.voicing = VOICINGS[this.mode] ?? VOICINGS.warm;
     this.output = new WorshipPadChannel(ctx, options.destination);
     this.ready = Promise.resolve();
 
@@ -178,14 +222,14 @@ export class WorshipPadSynth {
     // Shared bus breathing filter (subtle overall motion)
     this.busFilter = ctx.createBiquadFilter();
     this.busFilter.type = 'lowpass';
-    this.busFilter.frequency.setValueAtTime(8500, now);
+    this.busFilter.frequency.setValueAtTime(7000, now);
     this.busFilter.Q.value = 0.707;
 
     this.busLfo = ctx.createOscillator();
     this.busLfo.type = 'sine';
     this.busLfo.frequency.setValueAtTime(0.075, now); // ~13.3s breathing cycle
     this.busLfoGain = ctx.createGain();
-    this.busLfoGain.gain.setValueAtTime(350, now);
+    this.busLfoGain.gain.setValueAtTime(250, now);
     this.busLfo.connect(this.busLfoGain);
     this.busLfoGain.connect(this.busFilter.frequency);
     this.busLfo.start(now);
@@ -199,10 +243,42 @@ export class WorshipPadSynth {
     this.chorusLfo = lfoL;
     this.chorusLfoR = lfoR;
 
-    this.padBus.connect(this.busFilter);
+    // Leave the low end to the bass / left hand
+    const lowCut = ctx.createBiquadFilter();
+    lowCut.type = 'highpass';
+    lowCut.frequency.value = 115;
+    lowCut.Q.value = 0.6;
+    // Leave the presence range to piano attack and vocals
+    const presenceDip = ctx.createBiquadFilter();
+    presenceDip.type = 'peaking';
+    presenceDip.frequency.value = 2600;
+    presenceDip.Q.value = 0.8;
+    presenceDip.gain.value = -4;
+
+    this.padBus.connect(lowCut);
+    lowCut.connect(this.busFilter);
     this.busFilter.connect(shaper);
-    shaper.connect(chorusIn);
+    // Voices are kept low into the shaper (gentle warmth, no distortion); make the level up after
+    const makeup = ctx.createGain();
+    makeup.gain.value = 1.3;
+    shaper.connect(presenceDip);
+    presenceDip.connect(makeup);
+    makeup.connect(chorusIn);
     chorusOut.connect(this.output.input);
+  }
+
+  /** Band-limited waveform whose harmonics fall off as 1/n^rolloff (1 = sawtooth). */
+  private getWave(): PeriodicWave {
+    if (!this.wave) {
+      const n = 40;
+      const real = new Float32Array(n + 1);
+      const imag = new Float32Array(n + 1);
+      // Fundamental at a sawtooth's level (2/π); no auto-normalisation, which would scale a
+      // rounded wave far hotter than a saw and drive the saturation stage into distortion.
+      for (let h = 1; h <= n; h++) imag[h] = (2 / Math.PI) / Math.pow(h, this.voicing.rolloff);
+      this.wave = this.ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+    }
+    return this.wave;
   }
 
   private createWarmSaturationCurve(samples: number): Float32Array {
@@ -223,35 +299,47 @@ export class WorshipPadSynth {
     const output = this.ctx.createGain();
 
     const dry = this.ctx.createGain();
-    dry.gain.value = 0.72;
+    dry.gain.value = 0.55;
     input.connect(dry);
     dry.connect(output);
 
-    const delay = this.ctx.createDelay(0.06);
-    delay.delayTime.value = 0.022;
+    // Two delay taps driven by one LFO in opposite phase, one per side: the pad spreads wide
+    // and the centre (where piano and vocals sit) stays clearer.
+    const delayL = this.ctx.createDelay(0.06);
+    delayL.delayTime.value = 0.019;
+    const delayR = this.ctx.createDelay(0.06);
+    delayR.delayTime.value = 0.025;
 
     const lfoL = this.ctx.createOscillator();
     lfoL.type = 'sine';
-    lfoL.frequency.value = 0.72;
+    lfoL.frequency.value = 0.42;
 
     const depthL = this.ctx.createGain();
-    depthL.gain.value = 0.003;
+    depthL.gain.value = 0.0026;
+    const depthR = this.ctx.createGain();
+    depthR.gain.value = -0.0026;
     lfoL.connect(depthL);
-    depthL.connect(delay.delayTime);
+    lfoL.connect(depthR);
+    depthL.connect(delayL.delayTime);
+    depthR.connect(delayR.delayTime);
 
     const now = this.ctx.currentTime;
     lfoL.start(now);
-
-    // Reuse lfoL as lfoR (same oscillator, single LFO is sufficient for the
-    // subtle modulation depth used here — saves one OscillatorNode).
     const lfoR = lfoL;
 
-    input.connect(delay);
+    input.connect(delayL);
+    input.connect(delayR);
 
-    const wet = this.ctx.createGain();
-    wet.gain.value = 0.52;
-    delay.connect(wet);
-    wet.connect(output);
+    const merger = this.ctx.createChannelMerger(2);
+    const wetL = this.ctx.createGain();
+    const wetR = this.ctx.createGain();
+    wetL.gain.value = 0.6;
+    wetR.gain.value = 0.6;
+    delayL.connect(wetL);
+    delayR.connect(wetR);
+    wetL.connect(merger, 0, 0);
+    wetR.connect(merger, 0, 1);
+    merger.connect(output);
 
     return { input, output, lfoL, lfoR };
   }
@@ -264,8 +352,12 @@ export class WorshipPadSynth {
     detune?: number;
     stopId?: string;
     onEnded?: () => void;
+    /** Patch voicing: swell time (s) */
+    attack?: number;
+    /** Patch voicing: 0–1 brightness (1 = as designed) */
+    tone?: number;
   }): () => void {
-    const { note, velocity = 100, ampRelease = 3.8, detune = 0, stopId, onEnded } = options;
+    const { note, velocity = 100, ampRelease = 3.8, detune = 0, stopId, onEnded, attack = 0, tone = 1 } = options;
     const now = this.ctx.currentTime;
     const id = stopId ?? `pad_v_${++this.voiceSeq}`;
 
@@ -296,92 +388,49 @@ export class WorshipPadSynth {
     const freq = 440 * Math.pow(2, (note - 69) / 12);
     const vNorm = Math.max(1, Math.min(127, velocity)) / 127;
     const totalDetune = detune + this.globalDetuneCents;
+    const v = this.voicing;
+    // Playing harder only nudges the pad: it stays a steady bed under the piano's dynamics
+    const touch = 1 - v.velocityDepth + v.velocityDepth * vNorm;
+    // Patch tone (0–1, darker below 1) and the mod wheel open / close the filter
+    const toneScale = 0.45 + 0.55 * Math.max(0, Math.min(1, tone));
+    const wheel = 1 + this.modWheelAmount * 1.6;
+    // Keep upper notes from getting brighter than the rest (limit filter key-tracking)
+    const keyTrack = Math.min(1.25, Math.max(0.85, Math.pow(2, (note - 60) / 48)));
+    const startCutoff = v.startCutoff * toneScale * keyTrack * (0.85 + 0.15 * touch);
+    const sustainCutoff = Math.min(9000, v.sustainCutoff * toneScale * keyTrack * touch * wheel);
+    const swell = Math.max(v.attack, attack);
 
     // Per-voice gain envelope
     const voiceGain = this.ctx.createGain();
     voiceGain.gain.setValueAtTime(0.0001, now);
 
-    // Resonant lowpass filter
+    // Gentle low-pass: opens slowly while the note swells in (no resonant sweep peak)
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-
-    let initialCutoff: number;
-    let peakCutoff: number;
-    let sustainCutoff: number;
-    let attackTime: number;
-    let qVal: number;
-
-    switch (this.mode) {
-      case 'sweep':
-        initialCutoff = 320 + vNorm * 180;
-        peakCutoff = Math.min(5800, 1800 + vNorm * 2200 + this.modWheelAmount * 3400);
-        sustainCutoff = Math.min(4200, 1200 + vNorm * 1400 + this.modWheelAmount * 2400);
-        attackTime = 0.85;
-        qVal = 1.9;
-        break;
-
-      case 'lush':
-        initialCutoff = 480 + vNorm * 220;
-        peakCutoff = Math.min(6500, 2200 + vNorm * 2400 + this.modWheelAmount * 3200);
-        sustainCutoff = Math.min(4800, 1500 + vNorm * 1600 + this.modWheelAmount * 2200);
-        attackTime = 0.55;
-        qVal = 1.4;
-        break;
-
-      case 'triton':
-        initialCutoff = 600 + vNorm * 300;
-        peakCutoff = Math.min(8000, 3200 + vNorm * 3600 + this.modWheelAmount * 2800);
-        sustainCutoff = Math.min(6000, 2400 + vNorm * 2200 + this.modWheelAmount * 2000);
-        attackTime = 0.45;
-        qVal = 1.2;
-        break;
-
-      case 'warm':
-      default:
-        initialCutoff = 280 + vNorm * 140;
-        peakCutoff = Math.min(4200, 1400 + vNorm * 1600 + this.modWheelAmount * 2600);
-        sustainCutoff = Math.min(3200, 950 + vNorm * 1100 + this.modWheelAmount * 1800);
-        attackTime = 0.70;
-        qVal = 1.5;
-        break;
-    }
-
-    filter.Q.setValueAtTime(qVal, now);
-    filter.frequency.setValueAtTime(initialCutoff, now);
-    filter.frequency.linearRampToValueAtTime(peakCutoff, now + attackTime);
-    filter.frequency.setTargetAtTime(sustainCutoff, now + attackTime, 1.8);
+    filter.Q.setValueAtTime(v.q, now);
+    filter.frequency.setValueAtTime(startCutoff, now);
+    filter.frequency.setTargetAtTime(sustainCutoff, now, Math.max(0.15, swell * 0.8));
 
     filter.connect(voiceGain);
     voiceGain.connect(this.padBus);
 
-    // ── 2-Oscillator Voice (CPU-optimized for live performance) ───────────
-    // Two detuned saws give the characteristic "unison chorus" foundation.
-    // The sub-octave triangle is omitted — the shared bus filter + chorus
-    // already provides low-end body without an extra oscillator per note.
+    // ── 2-oscillator voice: two slightly detuned copies of a rounded waveform ──
     const oscillators: OscillatorNode[] = [];
+    const wave = this.getWave();
+    for (const cents of [-v.detuneCents, v.detuneCents]) {
+      const osc = this.ctx.createOscillator();
+      osc.setPeriodicWave(wave);
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime(cents + totalDetune, now);
+      osc.connect(filter);
+      osc.start(now);
+      oscillators.push(osc);
+    }
 
-    // Osc 1: Detuned Saw (-8 cents)
-    const osc1 = this.ctx.createOscillator();
-    osc1.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(freq, now);
-    osc1.detune.setValueAtTime(-8 + totalDetune, now);
-    osc1.connect(filter);
-    osc1.start(now);
-    oscillators.push(osc1);
-
-    // Osc 2: Detuned Saw (+8 cents)
-    const osc2 = this.ctx.createOscillator();
-    osc2.type = 'sawtooth';
-    osc2.frequency.setValueAtTime(freq, now);
-    osc2.detune.setValueAtTime(8 + totalDetune, now);
-    osc2.connect(filter);
-    osc2.start(now);
-    oscillators.push(osc2);
-
-    // Amplitude ADSR
-    const targetPeak = 0.32 + vNorm * 0.42;
-    voiceGain.gain.linearRampToValueAtTime(targetPeak, now + Math.min(0.35, attackTime * 0.6));
-    voiceGain.gain.setTargetAtTime(targetPeak * 0.82, now + 0.35, 1.8);
+    // Amplitude: smooth swell to a steady level, scaled by register
+    // Up to ~3 dB louder when played harder: some life, but no jumps
+    const targetPeak = 0.42 * v.level * (0.7 + 0.3 * vNorm) * registerGain(note);
+    voiceGain.gain.linearRampToValueAtTime(targetPeak, now + swell);
 
     const activeVoice: ActivePadVoice = {
       stopId: id,
@@ -476,12 +525,11 @@ export class WorshipPadSynth {
     if (cc === 1) {
       this.modWheelAmount = Math.max(0, Math.min(127, value)) / 127;
       const now = this.ctx.currentTime;
-      const extraCutoff = this.modWheelAmount * 3600;
-
+      const target = Math.min(9000, this.voicing.sustainCutoff * (1 + this.modWheelAmount * 1.6));
       for (const voice of this.activeVoices.values()) {
         if (!voice.isReleased) {
           try {
-            voice.filter.frequency.setTargetAtTime(1400 + extraCutoff, now, 0.06);
+            voice.filter.frequency.setTargetAtTime(target, now, 0.08);
           } catch {}
         }
       }

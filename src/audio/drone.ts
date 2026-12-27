@@ -4,6 +4,7 @@
 
 export type DroneKey = 'C' | 'C#' | 'D' | 'Eb' | 'E' | 'F' | 'F#' | 'G' | 'Ab' | 'A' | 'Bb' | 'B';
 export type DroneSoundType =
+  | 'soft-warm'
   | 'tws-foundation'
   | 'tws-celestial-cloud'
   | 'tws-analog-warmth'
@@ -24,6 +25,7 @@ export interface DroneSoundOption {
 }
 
 export const DRONE_SOUND_OPTIONS: DroneSoundOption[] = [
+  { id: 'soft-warm', name: 'Soft Warm Pad', desc: 'Gentle supporting bed: root, fifth & octaves only, wide, leaves room for piano and vocals' },
   { id: 'tws-foundation', name: 'TWS Foundation Pad', desc: 'Flagship That Worship Sound: 5th drone with warm filter & shimmer' },
   { id: 'tws-celestial-cloud', name: 'TWS Celestial Cloud', desc: 'Airy vocal & crystalline octave shimmer halo' },
   { id: 'tws-analog-warmth', name: 'TWS Warm Prophet', desc: 'Vintage Prophet/Juno analog warmth with lush chorus' },
@@ -43,6 +45,17 @@ export interface DroneState {
   key: DroneKey;
   volume: number;
   sound: DroneSoundType;
+}
+
+const SOUND_STORAGE_KEY = 'smotif-pad-texture';
+
+/** The last texture chosen (remembered between sessions), else TWS Foundation. */
+function loadSavedSound(): DroneSoundType {
+  try {
+    const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+    if (saved && DRONE_SOUND_OPTIONS.some((o) => o.id === saved)) return saved as DroneSoundType;
+  } catch { /* storage unavailable */ }
+  return 'tws-foundation';
 }
 
 export const DRONE_KEYS: DroneKey[] = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -79,7 +92,8 @@ export class AmbientDroneEngine {
 
   private _isPlaying = false;
   private _currentKey: DroneKey = 'C';
-  private _soundType: DroneSoundType = 'tws-foundation';
+  private _soundType: DroneSoundType = loadSavedSound();
+  private _softWave: PeriodicWave | null = null;
   private _volume = 75; // 0 - 127
 
   private _outputConnected = false;
@@ -293,6 +307,7 @@ export class AmbientDroneEngine {
   setSoundType(sound: DroneSoundType) {
     if (this._soundType === sound) return;
     this._soundType = sound;
+    try { localStorage.setItem(SOUND_STORAGE_KEY, sound); } catch { /* storage unavailable */ }
     if (this._isPlaying) {
       // Smoothly crossfade to new sound texture
       this.startVoice(this._currentKey, 1.8);
@@ -411,6 +426,116 @@ export class AmbientDroneEngine {
     }
 
     switch (this._soundType) {
+      case 'soft-warm': {
+        // Soft Warm Pad: a supporting bed that gives the playing body without flooding the mix.
+        // Only consonant notes (root, fifth, octaves), so it agrees with the key and its relative
+        // minor whatever is played over it. Rounded waveform (harmonics fall off as 1/n^1.7, far
+        // gentler than a saw) in three detuned voices spread wide, so the centre stays free.
+        // The EQ leaves room for the band: low rumble cut (bass / left hand), a dip where pads
+        // get boxy, and a scoop where piano attack and vocals live.
+        if (!this._softWave) {
+          const n = 24;
+          const real = new Float32Array(n + 1);
+          const imag = new Float32Array(n + 1);
+          for (let h = 1; h <= n; h++) imag[h] = 1 / Math.pow(h, 1.7);
+          this._softWave = this.ctx.createPeriodicWave(real, imag);
+        }
+        const wave = this._softWave;
+
+        const lowCut = this.ctx.createBiquadFilter();
+        lowCut.type = 'highpass';
+        lowCut.frequency.value = 95;
+        lowCut.Q.value = 0.6;
+
+        const lp1 = this.ctx.createBiquadFilter();
+        lp1.type = 'lowpass';
+        lp1.frequency.setValueAtTime(1300, now);
+        lp1.Q.value = 0.3;
+        const lp2 = this.ctx.createBiquadFilter();
+        lp2.type = 'lowpass';
+        lp2.frequency.value = 2200;
+        lp2.Q.value = 0.5;
+
+        // Slight dip where pads get boxy, so it stays clear under piano and vocals
+        const deBox = this.ctx.createBiquadFilter();
+        deBox.type = 'peaking';
+        deBox.frequency.value = 420;
+        deBox.Q.value = 0.9;
+        deBox.gain.value = -2.5;
+
+        // ~25 s filter breathing
+        const filterLfo = this.ctx.createOscillator();
+        filterLfo.frequency.value = 0.04;
+        const filterLfoDepth = this.ctx.createGain();
+        filterLfoDepth.gain.value = 170;
+        filterLfo.connect(filterLfoDepth);
+        filterLfoDepth.connect(lp1.frequency);
+        filterLfo.start(now);
+
+        // ~14 s gentle swell (±7 %)
+        const swell = this.ctx.createGain();
+        swell.gain.value = 1;
+        const swellLfo = this.ctx.createOscillator();
+        swellLfo.frequency.value = 0.07;
+        const swellDepth = this.ctx.createGain();
+        swellDepth.gain.value = 0.07;
+        swellLfo.connect(swellDepth);
+        swellDepth.connect(swell.gain);
+        swellLfo.start(now);
+
+        lowCut.connect(lp1);
+        lp1.connect(lp2);
+        lp2.connect(deBox);
+        // Make room for piano attack and voices
+        const vocalScoop = this.ctx.createBiquadFilter();
+        vocalScoop.type = 'peaking';
+        vocalScoop.frequency.value = 1900;
+        vocalScoop.Q.value = 0.8;
+        vocalScoop.gain.value = -4;
+        deBox.connect(vocalScoop);
+        vocalScoop.connect(swell);
+        nodesToClean.push(vocalScoop);
+        swell.connect(voiceBus);
+        nodesToClean.push(lowCut, lp1, lp2, deBox, filterLfo, filterLfoDepth, swell, swellLfo, swellDepth);
+
+        const addVoice = (ratio: number, detune: number, gain: number, pan: number, type: 'soft' | 'sine') => {
+          const ctx = this.ctx!;
+          const osc = ctx.createOscillator();
+          if (type === 'soft') osc.setPeriodicWave(wave);
+          else osc.type = 'sine';
+          osc.frequency.value = baseFreq * ratio;
+          osc.detune.value = detune;
+          const g = ctx.createGain();
+          g.gain.value = gain;
+          osc.connect(g);
+          let out: AudioNode = g;
+          if (typeof (ctx as any).createStereoPanner === 'function') {
+            const p = (ctx as any).createStereoPanner() as StereoPannerNode;
+            p.pan.value = pan;
+            g.connect(p);
+            out = p;
+            nodesToClean.push(p);
+          }
+          out.connect(lowCut);
+          osc.start(now);
+          nodesToClean.push(osc, g);
+        };
+
+        // Root ensemble: mostly at the sides, lighter in the centre where vocals and piano sit
+        addVoice(1, -7, 0.18, -0.6, 'soft');
+        addVoice(1, 0, 0.08, 0, 'soft');
+        addVoice(1, 7, 0.18, 0.6, 'soft');
+        // Octave below, kept light: warmth without competing with the bass
+        addVoice(0.5, 0, 0.12, 0, 'sine');
+        // Quiet fifth, low enough that it never sounds like a power chord
+        addVoice(1.498307, 3, 0.055, -0.35, 'soft');
+        addVoice(1.498307, -3, 0.055, 0.35, 'soft');
+        // Octave above: blends with the harmony and fills out the body
+        addVoice(2, 4, 0.09, -0.3, 'soft');
+        addVoice(2, -4, 0.09, 0.3, 'soft');
+        break;
+      }
+
       case 'tws-foundation': {
         // Flagship That Worship Sound (Peter James style):
         // Cascaded dual warm lowpass filters with slow breathing LFO + sub-warmth + octave shimmer

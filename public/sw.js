@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smotif-xs1-v1.1.6';
+const CACHE_NAME = 'smotif-xs1-v1.1.7';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
