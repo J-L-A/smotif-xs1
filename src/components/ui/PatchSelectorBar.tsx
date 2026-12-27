@@ -15,6 +15,8 @@ interface PatchSelectorBarProps {
   onDeletePatch?: (patchId: string) => void;
   engineStarted: boolean;
   isLoading: boolean;
+  /** Remote controller: patches are edited on the host, so only RESET (reload) is offered */
+  remoteMode?: boolean;
 }
 
 const CATEGORIES = [
@@ -50,6 +52,7 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
   onDeletePatch,
   engineStarted,
   isLoading,
+  remoteMode = false,
 }) => {
   const filteredPatches = allPatches.filter((p) => {
     if (selectedCategory === 'FAV') {
@@ -81,6 +84,7 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
 
         {/* Quick Actions */}
         <div className="module-actions">
+          {!remoteMode && (
           <button
             className="module-action-btn customize-btn"
             onClick={onOpenCustomize}
@@ -89,6 +93,7 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
           >
             CUSTOMIZE
           </button>
+          )}
           <button
             className="module-action-btn"
             onClick={onResetPatch}
@@ -97,6 +102,7 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
           >
             RESET
           </button>
+          {!remoteMode && (
           <button
             className="module-action-btn save-btn"
             onClick={onSavePatch}
@@ -105,7 +111,8 @@ export const PatchSelectorBar: React.FC<PatchSelectorBarProps> = ({
           >
             SAVE
           </button>
-          {currentPatch.id.startsWith('user-') && onDeletePatch && (
+          )}
+          {!remoteMode && currentPatch.id.startsWith('user-') && onDeletePatch && (
             <button
               className="module-action-btn delete-btn"
               onClick={() => onDeletePatch(currentPatch.id)}

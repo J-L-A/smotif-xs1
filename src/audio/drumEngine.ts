@@ -1,5 +1,4 @@
-
-
+import { engine } from './engine';
 export type DrumSound = 'kick' | 'snare' | 'hihatClosed' | 'hihatOpen' | 'clap' | 'tom' | 'shaker' | 'crash';
 export type DrumKit = '808' | '909' | 'lm1' | 'worship' | 'gospel' | 'lofi' | 'electronic';
 
@@ -709,6 +708,34 @@ class DrumEngine {
     return this.currentStep % this.stepsPerBar;
   }
 
+  // White noise is generated once per length and reused: filling a fresh buffer on
+  // every hit (88k random samples for a crash) ran inside the scheduler and could
+  // make the groove drift. Repeating the same noise is inaudible.
+  private noiseBuffers = new Map<number, AudioBuffer>();
+  private noiseBuffer(seconds: number): AudioBuffer {
+    const ctx = this.ctx!;
+    let buffer = this.noiseBuffers.get(seconds);
+    if (!buffer) {
+      buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * seconds), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuffers.set(seconds, buffer);
+    }
+    return buffer;
+  }
+
+  /** Connects to the main engine the first time the drum machine is opened.
+   *  Returns false while the audio engine is not started yet. */
+  attachToEngine(): boolean {
+    if (this.ctx) return true;
+    const ctx = engine.audioContext;
+    const out = engine.masterOutputNode;
+    if (!ctx || !out) return false;
+    this.init(ctx, out);
+    engine.registerPanicHandler(() => this.stop());
+    return true;
+  }
+
   init(ctx: AudioContext, destination: GainNode) {
     this.ctx = ctx;
     this.masterOutput = destination;
@@ -939,11 +966,7 @@ class DrumEngine {
     
     // Noise body
     const noise = this.ctx.createBufferSource();
-    const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.4, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < buffer.length; i++) {
-        data[i] = Math.random() * 2 - 1;
-    }
+    const buffer = this.noiseBuffer(0.4);
     noise.buffer = buffer;
 
     const noiseFilter = this.ctx.createBiquadFilter();
@@ -1068,9 +1091,7 @@ class DrumEngine {
   private synthClap(t: number, vel: number) {
       if(!this.ctx || !this.drumGain) return;
       const noise = this.ctx.createBufferSource();
-      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.3, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+      const buffer = this.noiseBuffer(0.3);
       noise.buffer = buffer;
   
       const filter = this.ctx.createBiquadFilter();
@@ -1117,9 +1138,7 @@ class DrumEngine {
   private synthShaker(t: number, vel: number) {
       if(!this.ctx || !this.drumGain) return;
       const noise = this.ctx.createBufferSource();
-      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.1, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+      const buffer = this.noiseBuffer(0.1);
       noise.buffer = buffer;
   
       const filter = this.ctx.createBiquadFilter();
@@ -1142,9 +1161,7 @@ class DrumEngine {
   private synthCrash(t: number, vel: number) {
       if(!this.ctx || !this.drumGain) return;
       const noise = this.ctx.createBufferSource();
-      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 2.0, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+      const buffer = this.noiseBuffer(2.0);
       noise.buffer = buffer;
   
       const filter1 = this.ctx.createBiquadFilter();

@@ -814,10 +814,6 @@ body {
   background: linear-gradient(180deg, #ffffff 0%, #ffebee 100%);
 }
 
-.action-icon {
-  font-size: 9px;
-}
-
 /* ─── Patch Browser (category sidebar + list) ─── */
 .patch-browser {
   display: grid;
@@ -1276,7 +1272,7 @@ body {
 /* Unified Console Fader Track (Enlarged 100mm Studio Throw) */
 .fader-track {
   width: 70px;
-  height: 275px;
+  height: calc(275px + var(--fader-extra, 0px));
   position: relative;
   cursor: pointer;
   touch-action: none;
@@ -1634,27 +1630,6 @@ body {
 .limiter-btn .limiter-led-active {
   background: #00e5ff !important;
   box-shadow: 0 0 8px #00e5ff, 0 0 2px #fff !important;
-}
-
-.layer-indicator {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255,255,255,0.06);
-}
-
-.layer-count {
-  font-size: 20px;
-  font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: var(--accent-cyan);
-}
-
-.layer-total {
-  font-size: 10px;
-  color: var(--text-muted);
 }
 
 .led-meter {
@@ -3248,8 +3223,10 @@ body {
     font-size: 10px !important;
   }
   .remote-surface-badge {
-    display: none !important;
+    font-size: 8px !important;
+    padding: 1px 5px !important;
   }
+  .remote-surface-patch { display: none; }
   .remote-exit-btn {
     padding: 3px 8px !important;
     font-size: 9px !important;
@@ -3668,55 +3645,13 @@ body {
   padding-bottom: 4px;
 }
 
-.synth-chassis.remote-touch-mode .category-pill-bar {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-
-.synth-chassis.remote-touch-mode .category-pill-btn {
-  font-size: 9.5px;
-  font-weight: 800;
-  padding: 3px 8px;
-}
-
 .synth-chassis.remote-touch-mode .patch-browser { height: 150px; }
 .synth-chassis.remote-touch-mode .patch-cat-row { height: 26px; font-size: 9.5px; }
 .synth-chassis.remote-touch-mode .patch-row { height: 32px; }
 .synth-chassis.remote-touch-mode .patch-row-name { font-size: 12.5px; }
 .synth-chassis.remote-touch-mode .patch-row-fav { font-size: 15px; padding: 0 6px; }
 
-.synth-chassis.remote-touch-mode .preset-scroll-area {
-  max-height: 75px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-  gap: 5px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.synth-chassis.remote-touch-mode .preset-card {
-  min-width: unset;
-  padding: 5px 8px;
-  min-height: 32px;
-  border-radius: 5px;
-}
-
-.synth-chassis.remote-touch-mode .preset-name {
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.synth-chassis.remote-touch-mode .pad-grid {
-  grid-template-columns: repeat(6, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 5px;
-}
-
-.synth-chassis.remote-touch-mode .arturia-pad,
-.synth-chassis.remote-touch-mode .pad-btn {
+.synth-chassis.remote-touch-mode .arturia-pad {
   height: 34px;
   font-size: 11px;
   font-weight: 900;
@@ -3726,10 +3661,6 @@ body {
 .synth-chassis.remote-touch-mode .arturia-pad-label {
   font-size: 11px;
   font-weight: 900;
-}
-
-.synth-chassis.remote-touch-mode .pad-volume-knob {
-  transform: scale(0.95);
 }
 
 .synth-chassis.remote-touch-mode .mixer-section {
@@ -3769,11 +3700,6 @@ body {
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.5px;
-}
-
-.synth-chassis.remote-touch-mode .fader-meter {
-  height: 50px;
-  display: block;
 }
 
 .synth-chassis.remote-touch-mode .fader-track {
@@ -3892,10 +3818,6 @@ body {
   gap: 6px;
 }
 
-.synth-chassis.remote-touch-mode .layer-indicator {
-  display: none;
-}
-
 .synth-chassis.remote-touch-mode .keyboard-container-wrap {
   flex-shrink: 0;
   margin-top: auto;
@@ -3975,7 +3897,7 @@ body {
 
   .fader-track {
     width: 60px;
-    height: 215px;
+    height: calc(215px + var(--fader-extra, 0px));
   }
 
   .fader-thumb {
@@ -4027,11 +3949,7 @@ body {
     padding: 8px 10px;
   }
 
-  .preset-scroll-area {
-    max-height: 80px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  }
+  
 
   .mixer-channels {
     overflow-x: auto;
@@ -4044,7 +3962,7 @@ body {
   }
 
   .fader-track {
-    height: 185px;
+    height: calc(185px + var(--fader-extra, 0px));
     width: 54px;
   }
 
@@ -4132,8 +4050,7 @@ body {
     flex-shrink: 0 !important;
   }
 
-  .top-bar-right .record-btn,
-  .top-bar-right .arp-control-cluster {
+  .top-bar-right .record-btn {
     display: none !important;
   }
 
@@ -4164,23 +4081,11 @@ body {
     font-size: 10px !important;
   }
 
-  .preset-scroll-area {
-    max-height: 120px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 6px;
-    overflow-y: auto;
-  }
+  
 
-  .preset-card {
-    min-width: unset;
-  }
+  
 
-  .pad-grid {
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    gap: 6px;
-  }
+  
 
   .arturia-pad {
     height: 48px;
@@ -4220,8 +4125,7 @@ body {
 
 .synth-chassis:has(.mobile-phone-mode) .top-bar-center,
 .synth-chassis:has(.mobile-phone-mode) .top-bar-left .brand-subtitle,
-.synth-chassis:has(.mobile-phone-mode) .top-bar-right .record-btn,
-.synth-chassis:has(.mobile-phone-mode) .top-bar-right .arp-control-cluster {
+.synth-chassis:has(.mobile-phone-mode) .top-bar-right .record-btn {
   display: none !important;
 }
 
@@ -4237,108 +4141,6 @@ body {
 /* ═══════════════════════════════════════════
    RESOURCE ALERT & HEALTH FEEDBACK BANNER
    ═══════════════════════════════════════════ */
-
-.resource-alert-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  background: #201e18;
-  border: 1px solid #ffd600;
-  border-radius: 7px;
-  box-shadow: 0 4px 14px rgba(255, 214, 0, 0.25);
-  margin-bottom: 6px;
-  gap: 10px;
-  cursor: pointer;
-  animation: slideInDown 0.25s ease-out;
-  z-index: 100;
-  flex-shrink: 0;
-}
-
-@keyframes slideInDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.resource-alert-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.resource-alert-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ffd600;
-  box-shadow: 0 0 8px #ffd600;
-  flex-shrink: 0;
-  animation: pulseAmber 1.5s infinite;
-}
-
-@keyframes pulseAmber {
-  0% { transform: scale(0.9); opacity: 0.8; }
-  50% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.8; }
-}
-
-.resource-alert-text {
-  font-family: 'Inter', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff9e6;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.resource-alert-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.resource-alert-btn {
-  padding: 4px 9px;
-  background: #ffd600;
-  border: none;
-  border-radius: 4px;
-  font-family: 'Inter', sans-serif;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  color: #1a1708;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.resource-alert-btn:hover {
-  background: #ffea00;
-  box-shadow: 0 0 8px rgba(255, 234, 0, 0.6);
-}
-
-.resource-alert-close {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: #aaa;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.resource-alert-close:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-}
 
 /* Diagnostics Grid */
 .diagnostics-grid {
@@ -4423,117 +4225,8 @@ body {
 }
 
 /* Mobile One-Tap Power On Banner */
-.mobile-power-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  background: linear-gradient(135deg, #00838f 0%, #006064 100%);
-  border: 1px solid #00e5ff;
-  border-radius: 8px;
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 229, 255, 0.35);
-  margin-bottom: 6px;
-  flex-shrink: 0;
-  animation: pulseGlow 2s infinite ease-in-out;
-}
-
-@keyframes pulseGlow {
-  0% { box-shadow: 0 2px 10px rgba(0, 229, 255, 0.3); }
-  50% { box-shadow: 0 4px 20px rgba(0, 229, 255, 0.6); }
-  100% { box-shadow: 0 2px 10px rgba(0, 229, 255, 0.3); }
-}
-
-.mobile-power-pulse {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.mobile-power-title {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-}
-
-.mobile-power-sub {
-  font-size: 9.5px;
-  color: #b2ebf2;
-  margin-top: 1px;
-}
 
 /* Mobile Quick Sound Strip on PIANO Tab */
-.mobile-quick-sound-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 8px;
-  background: #fbfaf8;
-  border: 1px solid #dcd7ce;
-  border-radius: 8px;
-  gap: 8px;
-  margin-bottom: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  flex-shrink: 0;
-}
-
-.mobile-patch-arrow {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #ffffff;
-  border: 1px solid #d0cbc3;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #00838f;
-  cursor: pointer;
-  transition: all 0.12s;
-  touch-action: manipulation;
-  flex-shrink: 0;
-}
-
-.mobile-patch-arrow:active {
-  background: #00acc1;
-  color: #ffffff;
-  transform: scale(0.95);
-}
-
-.mobile-patch-display {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  cursor: pointer;
-  padding: 2px 4px;
-  overflow: hidden;
-}
-
-.mobile-patch-cat-tag {
-  font-size: 8px;
-  font-weight: 800;
-  color: #00838f;
-  letter-spacing: 1px;
-}
-
-.mobile-patch-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #11141b;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-}
 
 .workstation-body.mobile-phone-mode {
   display: flex;
@@ -4571,15 +4264,7 @@ body {
 .workstation-body.mobile-phone-mode .patch-row-name { font-size: 13px; }
 .workstation-body.mobile-phone-mode .patch-row-fav { font-size: 16px; padding: 0 6px; }
 
-.workstation-body.mobile-phone-mode .pad-grid {
-  flex: 1;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.workstation-body.mobile-phone-mode .arturia-pad,
-.workstation-body.mobile-phone-mode .pad-btn {
+.workstation-body.mobile-phone-mode .arturia-pad {
   height: 100%;
   min-height: 44px;
   font-size: 14px;
@@ -4740,43 +4425,16 @@ body {
   box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
 }
 
-.remote-floating-sustain {
-  position: absolute;
-  bottom: 20px;
-  right: 20px;
-  padding: 12px 24px;
-  background: rgba(26, 26, 26, 0.85);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 30px;
-  color: #fff;
-  font-family: 'Inter', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  z-index: 50;
-  transition: all 0.1s ease-out;
-}
-
-.remote-floating-sustain.active {
-  background: #00e5ff;
-  color: #000;
-  border-color: #00e5ff;
-  box-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
-}
-
 /* ═══════════════════════════════════════════
    UNIVERSAL FIT-TO-SCREEN
    ═══════════════════════════════════════════ */
 
 .synth-chassis {
   width: 100%;
-  height: 100vh;
   display: flex;
   box-sizing: border-box;
-  overflow: hidden;
+  /* Height follows the content; useFitToScreen scales or stretches it to the window */
+  flex-shrink: 0;
 }
 
 .drums-active .synth-chassis {
@@ -4787,11 +4445,10 @@ body {
 
 .synth-content {
   flex: 1;
-  height: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 .drums-active .synth-content {
@@ -4855,55 +4512,6 @@ body {
 }
 
 /* Emergency Panic Button */
-.panic-quick-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  background: #ffffff;
-  border: 1px solid #d0cbc3;
-  border-radius: 5px;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #666;
-  transition: all 0.15s;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.panic-quick-btn:hover {
-  background: #fff5f5;
-  color: #e53935;
-  border-color: #ef5350;
-  box-shadow: 0 0 8px rgba(229, 57, 53, 0.2);
-}
-
-.panic-quick-btn.active {
-  background: #d32f2f;
-  color: #ffffff;
-  border-color: #ff1744;
-  box-shadow: 0 0 12px rgba(255, 23, 68, 0.6);
-  transform: scale(0.96);
-}
-
-.panic-quick-led {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #bbb;
-  transition: all 0.15s;
-}
-
-.panic-quick-btn:hover .panic-quick-led {
-  background: #e53935;
-}
-
-.panic-quick-btn.active .panic-quick-led {
-  background: #ffffff;
-  box-shadow: 0 0 8px #ffffff;
-}
 
 /* Arp Modal */
 .arp-modal-box {
@@ -5165,14 +4773,9 @@ body {
     height: clamp(100px, 45vh, 150px) !important;
   }
 
-  .workstation-body.mobile-phone-mode .pad-grid {
-    grid-template-columns: repeat(6, 1fr) !important;
-    grid-template-rows: repeat(2, 1fr) !important;
-    gap: 4px !important;
-  }
+  
 
-  .workstation-body.mobile-phone-mode .arturia-pad,
-  .workstation-body.mobile-phone-mode .pad-btn {
+  .workstation-body.mobile-phone-mode .arturia-pad {
     min-height: 32px !important;
     font-size: 11px !important;
   }
@@ -5866,7 +5469,6 @@ body {
   letter-spacing: 0.5px;
 }
 
-
 /* Desktop App Download Button (Top Bar) */
 .download-desktop-btn {
   display: inline-flex;
@@ -5954,3 +5556,103 @@ body {
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(2, 132, 199, 0.4);
 }
+
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE FIXES (v1.1.5)
+   ═══════════════════════════════════════════ */
+
+/* Laptops / landscape tablets: keep the whole top bar on one line */
+@media (max-width: 1240px) and (min-width: 641px) {
+  .top-bar { gap: 8px; }
+  .top-bar-right { gap: 6px; flex-shrink: 0; }
+  .top-bar-center { min-width: 0; }
+  .lcd-display { min-width: 0 !important; max-width: 340px; }
+  .lcd-hint { display: none; }
+  .brand-subtitle { display: none; }
+  .remote-pair-btn, .arp-quick-btn, .download-desktop-btn { padding-left: 8px; padding-right: 8px; }
+  .power-btn { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Phone tab bar: six tabs never get cut off; scrolls sideways if it has to */
+.mobile-view-nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-view-nav::-webkit-scrollbar { display: none; }
+.mobile-nav-pill { flex: 1 0 auto; min-height: 36px; white-space: nowrap; }
+
+/* Phones: the top bar keeps brand, MIDI, remote, settings and power within the width */
+.synth-chassis:has(.mobile-phone-mode) .top-bar { gap: 6px; }
+.synth-chassis:has(.mobile-phone-mode) .top-bar-right { gap: 5px; min-width: 0; flex-wrap: nowrap; }
+.synth-chassis:has(.mobile-phone-mode) .power-btn { padding: 0 10px; white-space: nowrap; }
+
+/* ── Remote controller (tablets & phones) ───────────────────── */
+
+/* Status line */
+.remote-surface-banner.status-waiting .remote-surface-badge,
+.remote-surface-banner.status-connecting .remote-surface-badge { background: rgba(255, 214, 0, 0.18); color: #ffd600; }
+.remote-surface-banner.status-lost .remote-surface-badge { background: rgba(255, 61, 0, 0.2); color: #ff8a65; }
+.remote-surface-patch {
+  font-size: 10px;
+  font-weight: 700;
+  color: #b2ebf2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+.remote-surface-info { min-width: 0; }
+
+/* Finger-sized targets (Apple/Google guidance: ~44px) */
+.synth-chassis.remote-touch-mode .fader-btn { width: 38px; height: 30px; font-size: 11px; border-radius: 6px; }
+.synth-chassis.remote-touch-mode .fader-buttons { gap: 6px; }
+.synth-chassis.remote-touch-mode .remote-exit-btn { padding: 6px 14px; font-size: 10px; }
+.synth-chassis.remote-touch-mode .lcd-nav-btn { min-width: 40px; min-height: 36px; }
+.synth-chassis.remote-touch-mode .transpose-controls button { min-width: 40px; min-height: 36px; }
+.synth-chassis.remote-touch-mode .patch-cat-row { height: 32px; }
+.synth-chassis.remote-touch-mode .patch-row { height: 40px; }
+.synth-chassis.remote-touch-mode .module-action-btn { padding: 7px 12px; font-size: 10px; }
+.synth-chassis.remote-touch-mode .sustain-btn { min-height: 44px; }
+
+/* No accidental text selection / callouts / double-tap zoom on the control surface */
+.synth-chassis.remote-touch-mode button,
+.synth-chassis.remote-touch-mode .patch-row,
+.synth-chassis.remote-touch-mode .arturia-pad { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Master strip: meter on top, controls below (no floating gap) */
+.synth-chassis.remote-touch-mode .master-section { justify-content: flex-start; }
+.synth-chassis.remote-touch-mode .master-controls { flex: 1; justify-content: space-evenly; }
+
+/* Portrait tablets: sounds and pads stacked, each gets the full width */
+@media (orientation: portrait) and (min-width: 641px) {
+  .synth-chassis.remote-touch-mode .middle-dashboard-row { grid-template-columns: 1fr; }
+  .synth-chassis.remote-touch-mode .patch-browser { height: 200px; }
+  .synth-chassis.remote-touch-mode .fader-track { max-height: 520px; }
+}
+
+/* Remote phones: the tab bar picks MIXER / SOUNDS / PADS */
+.mobile-view-nav.remote-nav { margin: 2px 0 4px; }
+.mobile-view-nav.remote-nav .mobile-nav-pill { min-height: 40px; font-size: 11px; }
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .middle-dashboard-row { display: flex; flex-direction: column; }
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .patch-browser { flex: 1; height: auto; min-height: 0; }
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .patch-module-panel,
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .ambient-pad-module-panel { flex: 1; min-height: 0; }
+
+/* Phones (host): icon-only REMOTE button and compact power so nothing is cut off */
+@media (max-width: 480px) {
+  .synth-chassis:has(.mobile-phone-mode) .top-bar-right .remote-pair-btn span:not(.remote-badge-count) { display: none; }
+  .synth-chassis:has(.mobile-phone-mode) .model-badge { display: none; }
+  .synth-chassis:has(.mobile-phone-mode) .power-btn { font-size: 10px; gap: 4px; }
+}
+
+/* Phones: patch rows keep the name readable (category is already the selected tab) */
+.workstation-body.mobile-phone-mode .patch-row-cat { display: none; }
+.workstation-body.mobile-phone-mode .patch-row { gap: 6px; padding-left: 8px; }
+
+/* Phones: the patch browser takes the space left above the master dock and scrolls inside */
+.workstation-body.mobile-phone-mode .patch-browser { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.workstation-body.mobile-phone-mode .patch-module-panel { overflow: hidden; }
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .fader-btn { width: 32px; height: 30px; }
+.synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .fader-buttons { gap: 4px; }

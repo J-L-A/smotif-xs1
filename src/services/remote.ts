@@ -30,10 +30,14 @@ export type RemoteMessage =
   | { type: 'SET_MAXIMIZER'; maximizer: number }
   | { type: 'SET_HARMONIZER'; harmonizer: number }
   | { type: 'SET_SUSTAIN'; on: boolean }
+  | { type: 'SET_LIMITER'; on: boolean }
   | { type: 'SET_TRANSPOSE'; transpose: number }
   | { type: 'TRIGGER_PAD'; key: string; isToggle?: boolean }
   | { type: 'SET_PAD_VOL'; volume: number }
   | { type: 'PANIC' };
+
+/** Remote-side link state: broker reachable or not, and whether the host answers. */
+export type RemoteLinkStatus = 'connecting' | 'waiting' | 'connected' | 'lost';
 
 const BROKER_URLS = [
   'wss://broker.emqx.io:8084/mqtt',
@@ -87,6 +91,7 @@ export class RemoteService {
     onConnect: (client: MqttClient) => void,
     onMessage: (suffix: string, msg: any) => void,
     onError?: () => void,
+    onOffline?: () => void,
   ): Promise<void> {
     this.disconnect();
     const gen = ++this.generation;
@@ -131,6 +136,11 @@ export class RemoteService {
         this.channel?.receive(payload as Uint8Array, (msg) => {
           if (gen === this.generation) onMessage(suffix, msg);
         });
+      });
+
+      // Wi-Fi drop, tablet sleep, broker restart: mqtt.js reconnects by itself
+      client.on('offline', () => {
+        if (gen === this.generation) onOffline?.();
       });
 
       client.on('error', (err) => {
@@ -195,7 +205,7 @@ export class RemoteService {
   initRemote(
     sessionCode: string,
     onStateSync: (state: any) => void,
-    onConnectionChange?: (connected: boolean) => void
+    onStatusChange?: (status: RemoteLinkStatus) => void
   ): Promise<void> {
     const code = normalizeSessionCode(sessionCode);
     this.onStateSyncCallback = onStateSync;
@@ -213,7 +223,9 @@ export class RemoteService {
               return;
             }
             this.publish('presence/client', { type: 'JOIN', clientId });
-            onConnectionChange?.(true);
+            // Broker reached; "connected" only once the host itself answers
+            const hostFresh = this.lastHostSeen > 0 && Date.now() - this.lastHostSeen < 9000;
+            onStatusChange?.(hostFresh ? 'connected' : 'waiting');
             resolve();
           });
 
@@ -225,19 +237,20 @@ export class RemoteService {
           if (this.hostCheckInterval) clearInterval(this.hostCheckInterval);
           this.hostCheckInterval = setInterval(() => {
             if (this.lastHostSeen > 0 && Date.now() - this.lastHostSeen > 9000) {
-              onConnectionChange?.(false); // no host response for 9s
+              onStatusChange?.('lost'); // host heartbeat (every 3s) missing for 9s
             }
           }, 3000);
         },
         (suffix, data) => {
           if (suffix !== 'state' && suffix !== 'presence/host') return;
           this.lastHostSeen = Date.now();
-          onConnectionChange?.(true);
+          onStatusChange?.('connected');
           if (suffix === 'state' && data?.type === 'STATE_SYNC') {
             this.onStateSyncCallback?.(data.payload);
           }
         },
-        () => onConnectionChange?.(false),
+        () => onStatusChange?.('connecting'),
+        () => onStatusChange?.('connecting'),
       ).catch(reject);
     });
   }
@@ -255,6 +268,41 @@ export class RemoteService {
   sendToHost(msg: RemoteMessage) {
     if (this.isHost) return;
     this.publish('cmd', msg);
+  }
+
+  // Continuous controls (faders, knobs) fire on every pointer move: 60+ messages a
+  // second per finger over a public broker. Send at most one per `intervalMs` per
+  // control, always ending with the latest value.
+  private throttled = new Map<string, { last: number; pending: RemoteMessage | null; timer: ReturnType<typeof setTimeout> | null }>();
+  sendToHostThrottled(key: string, msg: RemoteMessage, intervalMs = 50) {
+    if (this.isHost) return;
+    const now = Date.now();
+    let slot = this.throttled.get(key);
+    if (!slot) {
+      slot = { last: 0, pending: null, timer: null };
+      this.throttled.set(key, slot);
+    }
+    if (now - slot.last >= intervalMs && !slot.timer) {
+      slot.last = now;
+      this.publish('cmd', msg);
+      return;
+    }
+    slot.pending = msg;
+    if (!slot.timer) {
+      const s = slot;
+      s.timer = setTimeout(() => {
+        s.timer = null;
+        s.last = Date.now();
+        if (s.pending) this.publish('cmd', s.pending);
+        s.pending = null;
+      }, Math.max(0, intervalMs - (now - slot.last)));
+    }
+  }
+
+  /** Remote: ask the host for a fresh state snapshot (e.g. after the tablet wakes up). */
+  requestSync() {
+    if (this.isHost || !this.remoteClientId) return;
+    this.publish('presence/client', { type: 'JOIN', clientId: this.remoteClientId });
   }
 
   disconnect() {
@@ -283,6 +331,8 @@ export class RemoteService {
       }
     }
     this.connectedRemotes.clear();
+    for (const slot of this.throttled.values()) if (slot.timer) clearTimeout(slot.timer);
+    this.throttled.clear();
   }
 }
 

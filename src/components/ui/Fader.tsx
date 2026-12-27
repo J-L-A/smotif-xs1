@@ -30,7 +30,10 @@ export const Fader: React.FC<FaderProps> = ({
     if (!trackRef.current) return;
     const rect = trackRef.current.getBoundingClientRect();
     const trackHeight = rect.height;
-    const thumbHeight = 36;
+    // The panel may be scaled to fit the screen: the 36px thumb is scaled with it
+    const layoutHeight = trackRef.current.offsetHeight;
+    const scale = layoutHeight > 0 ? trackHeight / layoutHeight : 1;
+    const thumbHeight = 36 * scale;
     const travel = trackHeight - thumbHeight;
     if (travel <= 0) return;
 

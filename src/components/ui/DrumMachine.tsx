@@ -67,6 +67,11 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({ engineStarted }) => {
     autoFollowBarRef.current = autoFollowBar;
   }, [autoFollowBar]);
 
+  // The drum engine is loaded with this component: hook it to the audio engine once started
+  useEffect(() => {
+    if (engineStarted) drumEngine.attachToEngine();
+  }, [engineStarted]);
+
   useEffect(() => {
     drumEngine.setOnStateChange((state) => {
       setIsPlaying(state.isPlaying);

@@ -14,7 +14,6 @@ import {
 } from 'smplr';
 import { recorder } from './recorder';
 import { droneEngine } from './drone';
-import { drumEngine } from './drumEngine';
 import { WorshipPadSynth } from './worshipPad';
 
 import type { LayerConfig, LayerState, LayerType, MultiPatch } from './patches';
@@ -290,6 +289,8 @@ export class SynthEngine {
   }
   get audioContext() { return this.ctx; }
   get masterGainNode() { return this.synthBus || this.masterGain; }
+  /** Final master gain (after the synth bus processing), for engines that bypass the synth bus */
+  get masterOutputNode() { return this.masterGain; }
 
   setOnLoadProgress(cb: (layerIdx: number, progress: LoadProgress) => void) {
     this.onLoadProgressCb = cb;
@@ -532,9 +533,8 @@ export class SynthEngine {
 
     // Initialize the continuous ambient pad drone engine
     droneEngine.init(this.ctx, this.masterGain);
-    
-    // Initialize the drum machine engine
-    drumEngine.init(this.ctx, this.masterGain);
+    // The drum machine lives in its own lazily loaded chunk and attaches itself to
+    // masterOutputNode / registerPanicHandler when it is first opened.
 
     this._isInitialized = true;
   }
@@ -652,6 +652,17 @@ export class SynthEngine {
   }
 
   // ─── Dexibell T2L Physical Damper Noise Modeling ──────────
+
+  private _noiseCache = new Map<string, AudioBuffer>();
+  /** Noise bursts are rebuilt only once: pedal presses used to fill a new buffer each time. */
+  private cachedNoise(key: string, build: () => AudioBuffer): AudioBuffer {
+    let buffer = this._noiseCache.get(key);
+    if (!buffer) {
+      buffer = build();
+      this._noiseCache.set(key, buffer);
+    }
+    return buffer;
+  }
   
   private playDamperLiftNoise(pedalNorm: number = 1.0) {
     if (!this.ctx || !this._damperNoiseEnabled || this.ctx.state !== 'running') return;
@@ -659,19 +670,21 @@ export class SynthEngine {
       const now = this.ctx.currentTime;
       const duration = 0.13;
       const sampleRate = this.ctx.sampleRate;
-      const length = Math.round(sampleRate * duration);
-      const buffer = this.ctx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-      
-      // Pink noise algorithm (Paul Kellet's filter) for organic soundboard body
-      let b0 = 0, b1 = 0, b2 = 0;
-      for (let i = 0; i < length; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        data[i] = (b0 + b1 + b2) * 0.35;
-      }
+      // Pink noise (Paul Kellet's filter) for organic soundboard body, generated once
+      const buffer = this.cachedNoise('damper-lift', () => {
+        const length = Math.round(sampleRate * duration);
+        const b = this.ctx!.createBuffer(1, length, sampleRate);
+        const data = b.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          data[i] = (b0 + b1 + b2) * 0.35;
+        }
+        return b;
+      });
 
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
@@ -712,14 +725,14 @@ export class SynthEngine {
       const now = this.ctx.currentTime;
       const duration = 0.08;
       const sampleRate = this.ctx.sampleRate;
-      const length = Math.round(sampleRate * duration);
-      const buffer = this.ctx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-
-      // Filtered felt impact noise
-      for (let i = 0; i < length; i++) {
-        data[i] = (Math.random() * 2 - 1) * 0.4;
-      }
+      // Filtered felt impact noise, generated once
+      const buffer = this.cachedNoise('damper-drop', () => {
+        const length = Math.round(sampleRate * duration);
+        const b = this.ctx!.createBuffer(1, length, sampleRate);
+        const data = b.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        return b;
+      });
 
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
@@ -2509,10 +2522,6 @@ export class SynthEngine {
     }
 
 
-
-    try {
-      drumEngine.stop();
-    } catch {}
 
     try {
       droneEngine.panic();

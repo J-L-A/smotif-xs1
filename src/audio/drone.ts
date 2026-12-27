@@ -75,6 +75,31 @@ export class AmbientDroneEngine {
   private _soundType: DroneSoundType = 'tws-foundation';
   private _volume = 75; // 0 - 127
 
+  private _outputConnected = false;
+  private _disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private connectOutput() {
+    if (this._disconnectTimer) {
+      clearTimeout(this._disconnectTimer);
+      this._disconnectTimer = null;
+    }
+    if (!this._outputConnected && this.mainDroneGain && this.masterOutput) {
+      this.mainDroneGain.connect(this.masterOutput);
+      this._outputConnected = true;
+    }
+  }
+
+  /** Detach the pad chain from the master once its fade and reverb tail are over. */
+  private scheduleDisconnect(afterSec: number) {
+    if (this._disconnectTimer) clearTimeout(this._disconnectTimer);
+    this._disconnectTimer = setTimeout(() => {
+      this._disconnectTimer = null;
+      if (this._isPlaying || !this._outputConnected || !this.mainDroneGain) return;
+      try { this.mainDroneGain.disconnect(); } catch { /* already detached */ }
+      this._outputConnected = false;
+    }, afterSec * 1000);
+  }
+
   private onStateChangeCb?: (isPlaying: boolean, key: DroneKey, volume: number) => void;
 
   private getOrCreateNoiseBuffer(): AudioBuffer | null {
@@ -186,7 +211,8 @@ export class AmbientDroneEngine {
     this.mainDroneGain = this.ctx.createGain();
     // Strictly zero at initialization - pads are off by default
     this.mainDroneGain.gain.setValueAtTime(0, this.ctx.currentTime);
-    this.mainDroneGain.connect(this.masterOutput);
+    // Not connected to the master until a pad plays: the diffusion network (LFOs,
+    // modulated delays, oversampled shaper) then costs no CPU while pads are off.
 
     // Drone Voice Submix Bus
     this.droneVoiceBus = this.ctx.createGain();
@@ -283,6 +309,7 @@ export class AmbientDroneEngine {
     if (!this.ctx || !this.mainDroneGain) return;
     this._currentKey = key;
     this._isPlaying = true;
+    this.connectOutput();
     const now = this.ctx.currentTime;
     const targetGain = this.calcGain(this._volume);
     this.mainDroneGain.gain.cancelScheduledValues(now);
@@ -304,6 +331,7 @@ export class AmbientDroneEngine {
       voice.stop(fadeSec);
     }
     this.activeVoices = [];
+    this.scheduleDisconnect(fadeSec + 4);
     this.notify();
   }
 
@@ -326,6 +354,7 @@ export class AmbientDroneEngine {
       this.diffuserFeedbackGain.gain.setValueAtTime(0, now);
       this.diffuserFeedbackGain.gain.setTargetAtTime(0.11, now + 0.05, 0.05);
     }
+    this.scheduleDisconnect(0.5);
     this.notify();
   }
 

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
 import { Keyboard } from './components/Keyboard';
@@ -9,11 +9,11 @@ import { VuMeter } from './components/ui/VuMeter';
 import { RemoteBanner } from './components/ui/RemoteBanner';
 import { AmbientPadBar } from './components/ui/AmbientPadBar';
 import { PatchSelectorBar } from './components/ui/PatchSelectorBar';
-import { DrumMachine } from './components/ui/DrumMachine';
 import { ArpModal } from './components/ui/ArpModal';
 import { arpeggiator } from './audio/arpeggiator';
 import { recorder } from './audio/recorder';
-import { remoteService, type RemoteMessage } from './services/remote';
+import { remoteService, type RemoteMessage, type RemoteLinkStatus } from './services/remote';
+import { useFitToScreen } from './hooks/useFitToScreen';
 import { droneEngine, type DroneKey } from './audio/drone';
 import { usePatchLibrary } from './hooks/usePatchLibrary';
 import type { LoadProgress } from 'smplr';
@@ -22,6 +22,7 @@ import type { LayerConfig } from './audio/engine';
 // Modals load on first open: they (and the QR code library) aren't needed to play.
 const CustomizeModal = lazy(() => import('./components/ui/CustomizeModal').then((m) => ({ default: m.CustomizeModal })));
 const SettingsModal = lazy(() => import('./components/ui/SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const DrumMachine = lazy(() => import('./components/ui/DrumMachine').then((m) => ({ default: m.DrumMachine })));
 const RemoteModal = lazy(() => import('./components/ui/RemoteModal').then((m) => ({ default: m.RemoteModal })));
 
 
@@ -49,7 +50,13 @@ function App() {
   const midiActivityRef = useRef(false);
   const midiTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const { allPatches, favorites, toggleFavorite, upsertUserPatch, removeUserPatch } = usePatchLibrary();
+  const { allPatches: localPatches, userPatches, favorites, toggleFavorite, upsertUserPatch, removeUserPatch } = usePatchLibrary();
+  // On a remote, the patch list is the host's: factory patches + the host's user patches
+  const [hostUserPatches, setHostUserPatches] = useState<MultiPatch[]>([]);
+  const allPatches = useMemo(
+    () => (isRemoteMode ? [...MULTI_PATCHES, ...hostUserPatches] : localPatches),
+    [isRemoteMode, hostUserPatches, localPatches]
+  );
 
   const [currentPatch, setCurrentPatch] = useState<MultiPatch>(MULTI_PATCHES[0]);
   const [layers, setLayers] = useState<LayerState[]>(() => {
@@ -82,7 +89,7 @@ function App() {
   const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
   const [sessionCode, setSessionCode] = useState(sessionParam);
   const [remoteConnectedCount, setRemoteConnectedCount] = useState(0);
-  const [remoteConnectedToHost, setRemoteConnectedToHost] = useState(false);
+  const [remoteLink, setRemoteLink] = useState<RemoteLinkStatus>('connecting');
   const [remotePadPlaying, setRemotePadPlaying] = useState(false);
   const [remotePadKey, setRemotePadKey] = useState<DroneKey>('C');
   const [remotePadVolume, setRemotePadVolume] = useState(75);
@@ -107,6 +114,8 @@ function App() {
   };
 
   const [isMobilePhone, setIsMobilePhone] = useState(checkIsMobile);
+  // Touch-only device (phone/tablet, no mouse): desktop-only extras are hidden
+  const isTouchOnly = typeof window !== 'undefined' && window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
   const [mobileTab, setMobileTab] = useState<'mixer' | 'keys' | 'pads' | 'patches' | 'drums'>('mixer');
 
   // Toggle scroll mode when drum machine is open
@@ -140,6 +149,7 @@ function App() {
       void import('./components/ui/SettingsModal');
       void import('./components/ui/CustomizeModal');
       void import('./components/ui/RemoteModal');
+      void import('./components/ui/DrumMachine');
       void import('@breezystack/lamejs');
     };
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
@@ -174,11 +184,22 @@ function App() {
       engine.setOnLayersChanged((newLayers) => {
         setLayers([...newLayers]);
       });
+      // Sample-load progress arrives once per sample (180+ for some instruments):
+      // collect it and commit at most once per frame instead of re-rendering per sample.
+      const pendingProgress = new Map<number, LoadProgress>();
+      let progressFrame = 0;
       engine.setOnLoadProgress((idx, progress) => {
-        setLayerProgress((prev) => {
-          const next = new Map(prev);
-          next.set(idx, progress);
-          return next;
+        pendingProgress.set(idx, progress);
+        if (progressFrame) return;
+        progressFrame = requestAnimationFrame(() => {
+          progressFrame = 0;
+          const updates = new Map(pendingProgress);
+          pendingProgress.clear();
+          setLayerProgress((prev) => {
+            const next = new Map(prev);
+            updates.forEach((p, i) => next.set(i, p));
+            return next;
+          });
         });
       });
       
@@ -195,6 +216,10 @@ function App() {
       type: 'STATE_SYNC',
       payload: {
         patchId: currentPatch.id,
+        // Name/category so a remote can show a host-only patch it doesn't know
+        patch: { id: currentPatch.id, name: currentPatch.name, category: currentPatch.category, description: currentPatch.description },
+        userPatches: userPatches.map((p) => ({ id: p.id, name: p.name, category: p.category, description: p.description })),
+        limiterOn,
         layers: layers.map((l) => ({
           volume: l.volume,
           reverbSend: l.reverbSend,
@@ -219,7 +244,7 @@ function App() {
         droneVolume: droneEngine.volume,
       },
     });
-  }, [isRemoteMode, currentPatch.id, layers, masterVolume, reverbDecay, reverbMix, presence, maximizer, sustainOn, transpose]);
+  }, [isRemoteMode, currentPatch, userPatches, limiterOn, layers, masterVolume, reverbDecay, reverbMix, presence, maximizer, sustainOn, transpose]);
 
   const switchPatch = useCallback(async (patch: MultiPatch) => {
     setCurrentPatch(patch);
@@ -282,6 +307,11 @@ function App() {
         engine.setSustain(msg.on);
         setSustainOn(msg.on);
         break;
+      case 'SET_LIMITER':
+        engine.setLimiterEnabled(msg.on);
+        setLimiterOn(msg.on);
+        midiManager.updateSettings({ limiter: msg.on });
+        break;
       case 'SET_TRANSPOSE':
         engine.setTranspose(msg.transpose);
         setTranspose(msg.transpose);
@@ -301,6 +331,7 @@ function App() {
         break;
       case 'PANIC':
         midiManager.panic();
+        engine.panic();
         break;
     }
   }, [allPatches, switchPatch, broadcastState]);
@@ -320,45 +351,80 @@ function App() {
     allPatchesRef.current = allPatches;
   }, [allPatches]);
 
+  // Remote: when each control was last moved locally (see the echo guard in the sync handler)
+  const localEditsRef = useRef(new Map<string, number>());
+  const markEdited = useCallback((key: string) => { localEditsRef.current.set(key, Date.now()); }, []);
+  const recentlyEdited = useCallback((key: string) => Date.now() - (localEditsRef.current.get(key) ?? 0) < 900, []);
+
   // Initialize Remote Controller on Tablet
   useEffect(() => {
     if (isRemoteMode && sessionParam) {
       remoteService.initRemote(
         sessionParam,
         (state) => {
-          if (state.patchId) {
-            const p = allPatchesRef.current.find((x) => x.id === state.patchId);
-            if (p) setCurrentPatch(p);
+          // Values the user is dragging right now win over the host's echo of an older value
+          const fresh = (key: string) => (state[key] !== undefined && !recentlyEdited(key));
+          let hostUser: MultiPatch[] | null = null;
+          if (Array.isArray(state.userPatches)) {
+            hostUser = state.userPatches.map((p: Omit<MultiPatch, 'layers'>) => ({ ...p, layers: [] }));
+            setHostUserPatches(hostUser!);
           }
-          if (state.masterVolume !== undefined) setMasterVolume(state.masterVolume);
-          if (state.reverbDecay !== undefined) setReverbDecay(state.reverbDecay);
-          if (state.reverbMix !== undefined) setReverbMix(state.reverbMix);
-          if (state.presence !== undefined) setPresence(state.presence);
-          if (state.maximizer !== undefined) setMaximizer(state.maximizer);
-          else if (state.harmonizer !== undefined) setMaximizer(state.harmonizer);
+          if (state.patchId) {
+            const p = [...MULTI_PATCHES, ...(hostUser ?? allPatchesRef.current)].find((x) => x.id === state.patchId);
+            if (p) setCurrentPatch(p);
+            else if (state.patch) setCurrentPatch({ ...state.patch, layers: [] });
+          }
+          if (fresh('masterVolume')) setMasterVolume(state.masterVolume);
+          if (fresh('reverbDecay')) setReverbDecay(state.reverbDecay);
+          if (fresh('reverbMix')) setReverbMix(state.reverbMix);
+          if (fresh('presence')) setPresence(state.presence);
+          if (fresh('maximizer')) setMaximizer(state.maximizer);
+          else if (state.maximizer === undefined && state.harmonizer !== undefined) setMaximizer(state.harmonizer);
+          if (state.limiterOn !== undefined) setLimiterOn(state.limiterOn);
           if (state.sustainOn !== undefined) setSustainOn(state.sustainOn);
           if (state.transpose !== undefined) setTranspose(state.transpose);
           if (state.dronePlaying !== undefined) setRemotePadPlaying(state.dronePlaying);
           if (state.droneKey !== undefined) setRemotePadKey(state.droneKey);
-          if (state.droneVolume !== undefined) setRemotePadVolume(state.droneVolume);
+          if (fresh('droneVolume')) setRemotePadVolume(state.droneVolume);
           if (state.meterLevel !== undefined) setRemoteMeterLevel(state.meterLevel);
           if (state.layers) {
-            setLayers(state.layers.map((l: any) => ({
+            setLayers((prev) => state.layers.map((l: any, i: number) => ({
               ...l,
               type: l.type || 'acoustic_grand_piano',
               pan: 0,
               octaveShift: 0,
+              volume: recentlyEdited(`vol${i}`) && prev[i] ? prev[i].volume : l.volume,
+              reverbSend: recentlyEdited(`rev${i}`) && prev[i] ? prev[i].reverbSend : l.reverbSend,
             })));
           }
         },
-        (connected) => setRemoteConnectedToHost(connected)
+        (status) => setRemoteLink(status)
       );
+
+      // Tablets drop the socket when they sleep: resync as soon as the screen is back
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') remoteService.requestSync();
+      };
+      document.addEventListener('visibilitychange', onVisible);
+
+      // Keep the controller screen awake during a service (where supported)
+      let wakeLock: { release: () => Promise<void> } | null = null;
+      const requestWakeLock = () => {
+        const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+        if (!wl || document.visibilityState !== 'visible') return;
+        wl.request('screen').then((lock) => { wakeLock = lock; }).catch(() => { /* not allowed: ignore */ });
+      };
+      requestWakeLock();
+      document.addEventListener('visibilitychange', requestWakeLock);
       
       return () => {
+        document.removeEventListener('visibilitychange', onVisible);
+        document.removeEventListener('visibilitychange', requestWakeLock);
+        wakeLock?.release().catch(() => {});
         remoteService.disconnect();
       };
     }
-  }, [isRemoteMode, sessionParam]);
+  }, [isRemoteMode, sessionParam, recentlyEdited]);
 
   // Lock viewport on tablet remote mode to prevent rubber-banding and scrolling
   useEffect(() => {
@@ -554,47 +620,52 @@ function App() {
   const handleMasterVolume = useCallback((v: number) => {
     setMasterVolume(v);
     if (isRemoteMode) {
-      remoteService.sendToHost({ type: 'SET_MASTER_VOL', volume: v });
+      markEdited('masterVolume');
+      remoteService.sendToHostThrottled('masterVolume', { type: 'SET_MASTER_VOL', volume: v });
     } else {
       engine.setMasterVolume(v);
     }
-  }, [isRemoteMode]);
+  }, [isRemoteMode, markEdited]);
 
   const handleDecay = useCallback((v: number) => {
     setReverbDecay(v);
     if (isRemoteMode) {
-      remoteService.sendToHost({ type: 'SET_DECAY', decay: v });
+      markEdited('reverbDecay');
+      remoteService.sendToHostThrottled('reverbDecay', { type: 'SET_DECAY', decay: v });
     } else {
       engine.setDecay(v);
     }
-  }, [isRemoteMode]);
+  }, [isRemoteMode, markEdited]);
 
   const handleReverbMix = useCallback((v: number) => {
     setReverbMix(v);
     if (isRemoteMode) {
-      remoteService.sendToHost({ type: 'SET_REVERB_MIX', mix: v });
+      markEdited('reverbMix');
+      remoteService.sendToHostThrottled('reverbMix', { type: 'SET_REVERB_MIX', mix: v });
     } else {
       engine.setReverbMix(v / 127);
     }
-  }, [isRemoteMode]);
+  }, [isRemoteMode, markEdited]);
 
   const handlePresence = useCallback((v: number) => {
     setPresence(v);
     if (isRemoteMode) {
-      remoteService.sendToHost({ type: 'SET_PRESENCE', presence: v });
+      markEdited('presence');
+      remoteService.sendToHostThrottled('presence', { type: 'SET_PRESENCE', presence: v });
     } else {
       engine.setPresence(v);
     }
-  }, [isRemoteMode]);
+  }, [isRemoteMode, markEdited]);
 
   const handleMaximizer = useCallback((v: number) => {
     setMaximizer(v);
     if (isRemoteMode) {
-      remoteService.sendToHost({ type: 'SET_MAXIMIZER', maximizer: v });
+      markEdited('maximizer');
+      remoteService.sendToHostThrottled('maximizer', { type: 'SET_MAXIMIZER', maximizer: v });
     } else {
       engine.setMaximizer(v);
     }
-  }, [isRemoteMode]);
+  }, [isRemoteMode, markEdited]);
 
   // Compute total loading progress
   const totalLoaded = Array.from(layerProgress.values()).reduce((sum, p) => sum + p.loaded, 0);
@@ -627,10 +698,16 @@ function App() {
 
   // Limiter toggle handler
   const handleLimiterToggle = useCallback(() => {
+    if (isRemoteMode) {
+      const next = !limiterOn;
+      setLimiterOn(next);
+      remoteService.sendToHost({ type: 'SET_LIMITER', on: next });
+      return;
+    }
     const next = engine.toggleLimiter();
     setLimiterOn(next);
     midiManager.updateSettings({ limiter: next });
-  }, []);
+  }, [isRemoteMode, limiterOn]);
 
   // Emergency Panic: Cuts all voices, breaks loops, and silences any stuck notes immediately
   const handlePanic = useCallback(() => {
@@ -689,6 +766,9 @@ function App() {
     switchPatch(filteredPatches[nextIdx]);
   }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
 
+  const chassisRef = useRef<HTMLDivElement>(null);
+  useFitToScreen(chassisRef, !isRemoteMode && !isMobilePhone, [layers.length, isDrumsOpen, engineStarted]);
+
   const handlePrevPatch = useCallback(() => {
     if ((!engineStarted && !isRemoteMode) || isLoading || filteredPatches.length === 0) return;
     const prevIdx = currentPatchIndex === -1 ? 0 : (currentPatchIndex - 1 + filteredPatches.length) % filteredPatches.length;
@@ -696,7 +776,8 @@ function App() {
   }, [engineStarted, isRemoteMode, isLoading, currentPatchIndex, filteredPatches, switchPatch]);
 
   return (
-    <div className={`synth-chassis ${isRemoteMode ? 'remote-touch-mode' : ''}`}>
+    <>
+    <div ref={chassisRef} className={`synth-chassis ${isRemoteMode ? 'remote-touch-mode' : ''}`}>
       <div className="wood-panel-left" />
       <div className="wood-panel-right" />
 
@@ -705,7 +786,8 @@ function App() {
         {isRemoteMode && (
           <RemoteBanner
             sessionCode={sessionCode}
-            connected={remoteConnectedToHost}
+            status={remoteLink}
+            patchName={currentPatch.name}
             onExitRemote={() => {
               window.location.href = '/';
             }}
@@ -843,8 +925,8 @@ function App() {
               </button>
             )}
 
-            {/* Arpeggiator Quick Button */}
-            {!isRemoteMode && (
+            {/* Arpeggiator Quick Button (phones use the tab bar) */}
+            {!isRemoteMode && !isMobilePhone && (
               <button
                 className={`arp-quick-btn ${arpActive ? 'active' : ''}`}
                 onClick={() => setIsArpOpen(true)}
@@ -855,8 +937,8 @@ function App() {
               </button>
             )}
 
-            {/* Drum Machine Quick Button */}
-            {!isRemoteMode && (
+            {/* Drum Machine Quick Button (phones use the tab bar) */}
+            {!isRemoteMode && !isMobilePhone && (
               <button
                 className={`arp-quick-btn ${isDrumsOpen ? 'active' : ''}`}
                 onClick={() => setIsDrumsOpen(!isDrumsOpen)}
@@ -867,14 +949,15 @@ function App() {
               </button>
             )}
 
-            {/* Download Desktop App Button — hidden when inside Electron */}
-            {!(window as any).electronAPI?.isElectron && (
+            {/* Download Desktop App Button: Windows only matters on desktops, not inside
+                the app itself, a remote controller, phones or touch tablets */}
+            {!(window as any).electronAPI?.isElectron && !isRemoteMode && !isMobilePhone && !isTouchOnly && (
               <a
                 href="https://github.com/J-L-A/smotif-xs1/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="download-desktop-btn"
-                title="Descargar SMOTIF XS1 para Windows — Latencia ultra-baja (WASAPI 5ms) para vivo"
+                title="Download SMOTIF XS1 for Windows: lower audio latency (~10–20 ms) for live use"
                 aria-label="Download Desktop App"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" style={{ flexShrink: 0 }}>
@@ -917,20 +1000,22 @@ function App() {
           title={!engineStarted && !isRemoteMode ? 'Click POWER ON or click here to start audio engine' : undefined}
         >
           {/* Phone Navigation Tabs (Mobile View Only) */}
-          {isMobilePhone && !isRemoteMode && (
-            <div className="mobile-view-nav">
+          {isMobilePhone && (
+            <div className={`mobile-view-nav ${isRemoteMode ? 'remote-nav' : ''}`}>
               <button 
                 className={`mobile-nav-pill ${mobileTab === 'mixer' ? 'active' : ''}`} 
                 onClick={(e) => { e.stopPropagation(); setMobileTab('mixer'); }}
               >
                 MIXER
               </button>
-              <button 
-                className={`mobile-nav-pill ${mobileTab === 'keys' ? 'active' : ''}`} 
-                onClick={(e) => { e.stopPropagation(); setMobileTab('keys'); }}
-              >
-                PIANO
-              </button>
+              {!isRemoteMode && (
+                <button 
+                  className={`mobile-nav-pill ${mobileTab === 'keys' ? 'active' : ''}`} 
+                  onClick={(e) => { e.stopPropagation(); setMobileTab('keys'); }}
+                >
+                  PIANO
+                </button>
+              )}
               <button 
                 className={`mobile-nav-pill ${mobileTab === 'pads' ? 'active' : ''}`} 
                 onClick={(e) => { e.stopPropagation(); setMobileTab('pads'); }}
@@ -943,18 +1028,22 @@ function App() {
               >
                 SOUNDS
               </button>
-              <button 
-                className={`mobile-nav-pill ${mobileTab === 'drums' ? 'active' : ''}`} 
-                onClick={(e) => { e.stopPropagation(); setMobileTab('drums'); }}
-              >
-                DRUMS
-              </button>
-              <button 
-                className={`mobile-nav-pill arp-pill ${arpActive ? 'active' : ''}`} 
-                onClick={(e) => { e.stopPropagation(); setIsArpOpen(true); }}
-              >
-                ⚡ ARP
-              </button>
+              {!isRemoteMode && (
+                <button 
+                  className={`mobile-nav-pill ${mobileTab === 'drums' ? 'active' : ''}`} 
+                  onClick={(e) => { e.stopPropagation(); setMobileTab('drums'); }}
+                >
+                  DRUMS
+                </button>
+              )}
+              {!isRemoteMode && (
+                <button 
+                  className={`mobile-nav-pill arp-pill ${arpActive ? 'active' : ''}`} 
+                  onClick={(e) => { e.stopPropagation(); setIsArpOpen(true); }}
+                >
+                  ⚡ ARP
+                </button>
+              )}
 
             </div>
           )}
@@ -977,6 +1066,7 @@ function App() {
                       onDeletePatch={deleteUserPatch}
                       engineStarted={engineStarted || isRemoteMode}
                       isLoading={isLoading}
+                      remoteMode={isRemoteMode}
                     />
                   )}
                   {(!isMobilePhone || mobileTab === 'pads') && (
@@ -995,7 +1085,8 @@ function App() {
                       }
                       onRemoteVolumeChange={(v) => {
                         setRemotePadVolume(v);
-                        remoteService.sendToHost({ type: 'SET_PAD_VOL', volume: v });
+                        markEdited('droneVolume');
+                        remoteService.sendToHostThrottled('droneVolume', { type: 'SET_PAD_VOL', volume: v });
                       }}
                     />
                   )}
@@ -1004,7 +1095,9 @@ function App() {
 
               {/* ═══ Drum Machine (Shown if toggled on desktop/tablet, or drums tab on phone) ═══ */}
               {((!isMobilePhone && isDrumsOpen) || (isMobilePhone && mobileTab === 'drums')) && (
-                 <DrumMachine engineStarted={engineStarted || isRemoteMode} />
+                 <Suspense fallback={null}>
+                   <DrumMachine engineStarted={engineStarted || isRemoteMode} />
+                 </Suspense>
               )}
 
               {/* ═══ Mixer + Controls (Shown if desktop/tablet or mixer tab) ═══ */}
@@ -1030,7 +1123,8 @@ function App() {
                               if (next[idx]) next[idx] = { ...next[idx], volume: v };
                               return next;
                             });
-                            remoteService.sendToHost({ type: 'SET_LAYER_VOL', layerIndex: idx, volume: v });
+                            markEdited(`vol${idx}`);
+                            remoteService.sendToHostThrottled(`vol${idx}`, { type: 'SET_LAYER_VOL', layerIndex: idx, volume: v });
                           } else {
                             engine.setLayerVolume(idx, v);
                           }
@@ -1042,7 +1136,8 @@ function App() {
                               if (next[idx]) next[idx] = { ...next[idx], reverbSend: v };
                               return next;
                             });
-                            remoteService.sendToHost({ type: 'SET_LAYER_REVERB', layerIndex: idx, reverbSend: v });
+                            markEdited(`rev${idx}`);
+                            remoteService.sendToHostThrottled(`rev${idx}`, { type: 'SET_LAYER_REVERB', layerIndex: idx, reverbSend: v });
                           } else {
                             engine.setLayerReverbSend(idx, v);
                           }
@@ -1153,7 +1248,7 @@ function App() {
           )}
 
           {/* ═══ Mobile Floating Quick Master Dock (on keys, pads, and sounds tabs) ═══ */}
-          {isMobilePhone && !isRemoteMode && mobileTab !== 'mixer' && (
+          {isMobilePhone && mobileTab !== 'mixer' && (
             <div className="mobile-master-dock">
               <div className="mobile-dock-level">
                 <VuMeter remoteLevel={remoteMeterLevel} isRemote={isRemoteMode} />
@@ -1166,7 +1261,7 @@ function App() {
                 <button
                   className={`mobile-dock-sustain ${sustainOn ? 'active' : ''}`}
                   onClick={(e) => { e.stopPropagation(); handleSustainToggle(); }}
-                  disabled={!engineStarted}
+                  disabled={!engineStarted && !isRemoteMode}
                 >
                   SUSTAIN
                 </button>
@@ -1174,7 +1269,7 @@ function App() {
                   className={`mobile-dock-sustain ${limiterOn ? 'active' : ''}`}
                   style={limiterOn ? { borderColor: '#00838f', color: '#00e5ff' } : {}}
                   onClick={(e) => { e.stopPropagation(); handleLimiterToggle(); }}
-                  disabled={!engineStarted}
+                  disabled={!engineStarted && !isRemoteMode}
                   title="Toggle Master Anti-Clip Limiter"
                 >
                   LIMITER
@@ -1190,6 +1285,11 @@ function App() {
           )}
         </div>
 
+      </div>
+    </div>
+
+    {/* Modals live outside the chassis: the fit-to-screen transform on the chassis
+        would otherwise make their position:fixed overlays relative to it */}
         <Suspense fallback={null}>
           {/* ═══ Customize Modal ═══ */}
           {isCustomizeOpen && (
@@ -1228,8 +1328,7 @@ function App() {
           isOpen={isArpOpen}
           onClose={() => setIsArpOpen(false)}
         />
-      </div>
-    </div>
+    </>
   );
 }
 
