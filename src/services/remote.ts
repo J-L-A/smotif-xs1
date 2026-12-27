@@ -34,6 +34,8 @@ export type RemoteMessage =
   | { type: 'SET_TRANSPOSE'; transpose: number }
   | { type: 'TRIGGER_PAD'; key: string; isToggle?: boolean }
   | { type: 'SET_PAD_VOL'; volume: number }
+  | { type: 'SET_PAD_SOUND'; sound: string }
+  | { type: 'STOP_PAD' }
   | { type: 'PANIC' };
 
 /** Remote-side link state: broker reachable or not, and whether the host answers. */

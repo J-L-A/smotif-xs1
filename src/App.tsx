@@ -14,7 +14,7 @@ import { arpeggiator } from './audio/arpeggiator';
 import { recorder } from './audio/recorder';
 import { remoteService, type RemoteMessage, type RemoteLinkStatus } from './services/remote';
 import { useFitToScreen } from './hooks/useFitToScreen';
-import { droneEngine, type DroneKey } from './audio/drone';
+import { droneEngine, type DroneKey, type DroneSoundType, type DroneState } from './audio/drone';
 import { usePatchLibrary } from './hooks/usePatchLibrary';
 import type { LoadProgress } from 'smplr';
 import type { LayerConfig } from './audio/engine';
@@ -77,6 +77,9 @@ function App() {
   const [maximizer, setMaximizer] = useState(() => engine.maximizer);
   const [sustainOn, setSustainOn] = useState(false);
   const [limiterOn, setLimiterOn] = useState(() => engine.limiterEnabled);
+  // Live mode (Settings → Audio) bypasses the limiter for lower latency; on a remote it mirrors the host
+  const [liveMode, setLiveMode] = useState(() => engine.liveMode);
+  useEffect(() => engine.addLiveModeListener(setLiveMode), []);
   const [transpose, setTranspose] = useState(0);
 
   const [isRecording, setIsRecording] = useState(false);
@@ -90,9 +93,8 @@ function App() {
   const [sessionCode, setSessionCode] = useState(sessionParam);
   const [remoteConnectedCount, setRemoteConnectedCount] = useState(0);
   const [remoteLink, setRemoteLink] = useState<RemoteLinkStatus>('connecting');
-  const [remotePadPlaying, setRemotePadPlaying] = useState(false);
-  const [remotePadKey, setRemotePadKey] = useState<DroneKey>('C');
-  const [remotePadVolume, setRemotePadVolume] = useState(75);
+  // Worship pad state: mirrors droneEngine on the host, the host's broadcast on a remote
+  const [pad, setPad] = useState<DroneState>(() => droneEngine.state);
   const [remoteMeterLevel, setRemoteMeterLevel] = useState(0);
   const [cpuUsage, setCpuUsage] = useState(2);
   const [isArpOpen, setIsArpOpen] = useState(false);
@@ -220,6 +222,7 @@ function App() {
         patch: { id: currentPatch.id, name: currentPatch.name, category: currentPatch.category, description: currentPatch.description },
         userPatches: userPatches.map((p) => ({ id: p.id, name: p.name, category: p.category, description: p.description })),
         limiterOn,
+        liveMode,
         layers: layers.map((l) => ({
           volume: l.volume,
           reverbSend: l.reverbSend,
@@ -239,12 +242,13 @@ function App() {
         harmonizer: maximizer,
         sustainOn,
         transpose,
-        dronePlaying: droneEngine.isPlaying,
-        droneKey: droneEngine.currentKey,
-        droneVolume: droneEngine.volume,
+        dronePlaying: pad.playing,
+        droneKey: pad.key,
+        droneVolume: pad.volume,
+        droneSound: pad.sound,
       },
     });
-  }, [isRemoteMode, currentPatch, userPatches, limiterOn, layers, masterVolume, reverbDecay, reverbMix, presence, maximizer, sustainOn, transpose]);
+  }, [isRemoteMode, currentPatch, userPatches, limiterOn, liveMode, pad, layers, masterVolume, reverbDecay, reverbMix, presence, maximizer, sustainOn, transpose]);
 
   const switchPatch = useCallback(async (patch: MultiPatch) => {
     setCurrentPatch(patch);
@@ -326,6 +330,12 @@ function App() {
       case 'SET_PAD_VOL':
         droneEngine.setVolume(msg.volume);
         break;
+      case 'SET_PAD_SOUND':
+        droneEngine.setSoundType(msg.sound as DroneSoundType);
+        break;
+      case 'STOP_PAD':
+        droneEngine.stop();
+        break;
       case 'REQUEST_SYNC':
         broadcastState();
         break;
@@ -381,11 +391,15 @@ function App() {
           if (fresh('maximizer')) setMaximizer(state.maximizer);
           else if (state.maximizer === undefined && state.harmonizer !== undefined) setMaximizer(state.harmonizer);
           if (state.limiterOn !== undefined) setLimiterOn(state.limiterOn);
+          setLiveMode(state.liveMode === true);
           if (state.sustainOn !== undefined) setSustainOn(state.sustainOn);
           if (state.transpose !== undefined) setTranspose(state.transpose);
-          if (state.dronePlaying !== undefined) setRemotePadPlaying(state.dronePlaying);
-          if (state.droneKey !== undefined) setRemotePadKey(state.droneKey);
-          if (fresh('droneVolume')) setRemotePadVolume(state.droneVolume);
+          setPad((prev) => ({
+            playing: state.dronePlaying ?? prev.playing,
+            key: state.droneKey ?? prev.key,
+            volume: fresh('droneVolume') ? state.droneVolume : prev.volume,
+            sound: recentlyEdited('droneSound') ? prev.sound : (state.droneSound ?? prev.sound),
+          }));
           if (state.meterLevel !== undefined) setRemoteMeterLevel(state.meterLevel);
           if (state.layers) {
             setLayers((prev) => state.layers.map((l: any, i: number) => ({
@@ -708,6 +722,45 @@ function App() {
     setLimiterOn(next);
     midiManager.updateSettings({ limiter: next });
   }, [isRemoteMode, limiterOn]);
+
+  // ─── Worship pads (host drives droneEngine, a remote sends commands) ───
+  useEffect(() => (isRemoteMode ? undefined : droneEngine.addStateListener(setPad)), [isRemoteMode]);
+
+  const handlePadClick = useCallback((k: DroneKey) => {
+    const isToggle = pad.playing && pad.key === k;
+    if (isRemoteMode) {
+      remoteService.sendToHost({ type: 'TRIGGER_PAD', key: k, isToggle });
+      return;
+    }
+    if (!engineStarted) return;
+    if (isToggle) droneEngine.stop();
+    else droneEngine.play(k);
+  }, [isRemoteMode, engineStarted, pad.playing, pad.key]);
+
+  const handlePadStop = useCallback(() => {
+    if (isRemoteMode) remoteService.sendToHost({ type: 'STOP_PAD' });
+    else droneEngine.stop();
+  }, [isRemoteMode]);
+
+  const handlePadVolume = useCallback((v: number) => {
+    if (isRemoteMode) {
+      setPad((prev) => ({ ...prev, volume: v }));
+      markEdited('droneVolume');
+      remoteService.sendToHostThrottled('droneVolume', { type: 'SET_PAD_VOL', volume: v });
+      return;
+    }
+    droneEngine.setVolume(v);
+  }, [isRemoteMode, markEdited]);
+
+  const handlePadSound = useCallback((sound: DroneSoundType) => {
+    if (isRemoteMode) {
+      setPad((prev) => ({ ...prev, sound }));
+      markEdited('droneSound');
+      remoteService.sendToHost({ type: 'SET_PAD_SOUND', sound });
+      return;
+    }
+    droneEngine.setSoundType(sound);
+  }, [isRemoteMode, markEdited]);
 
   // Emergency Panic: Cuts all voices, breaks loops, and silences any stuck notes immediately
   const handlePanic = useCallback(() => {
@@ -1071,23 +1124,15 @@ function App() {
                   )}
                   {(!isMobilePhone || mobileTab === 'pads') && (
                     <AmbientPadBar
-                      engineStarted={engineStarted}
-                      isRemoteMode={isRemoteMode}
-                      remotePlaying={remotePadPlaying}
-                      remoteKey={remotePadKey}
-                      remoteVolume={remotePadVolume}
-                      onRemotePadClick={(k) =>
-                        remoteService.sendToHost({
-                          type: 'TRIGGER_PAD',
-                          key: k,
-                          isToggle: remotePadPlaying && remotePadKey === k,
-                        })
-                      }
-                      onRemoteVolumeChange={(v) => {
-                        setRemotePadVolume(v);
-                        markEdited('droneVolume');
-                        remoteService.sendToHostThrottled('droneVolume', { type: 'SET_PAD_VOL', volume: v });
-                      }}
+                      enabled={engineStarted || isRemoteMode}
+                      playing={pad.playing}
+                      currentKey={pad.key}
+                      volume={pad.volume}
+                      sound={pad.sound}
+                      onPadClick={handlePadClick}
+                      onStop={handlePadStop}
+                      onVolumeChange={handlePadVolume}
+                      onSoundChange={handlePadSound}
                     />
                   )}
                 </div>
@@ -1216,13 +1261,15 @@ function App() {
                           <span>SUSTAIN</span>
                         </button>
                         <button
-                          className={`sustain-btn limiter-btn ${limiterOn ? 'active' : ''}`}
+                          className={`sustain-btn limiter-btn ${limiterOn && !liveMode ? 'active' : ''} ${liveMode ? 'live-mode' : ''}`}
                           onClick={(e) => { e.stopPropagation(); handleLimiterToggle(); }}
-                          disabled={!engineStarted && !isRemoteMode}
-                          title="Toggle Master Anti-Clip Limiter (Brickwall true-peak protection)"
+                          disabled={(!engineStarted && !isRemoteMode) || liveMode}
+                          title={liveMode
+                            ? 'Live Mode is on: limiter bypassed for ~12 ms lower latency (change in Settings → Audio)'
+                            : 'Toggle Master Anti-Clip Limiter (Brickwall true-peak protection)'}
                         >
-                          <div className={`sustain-led ${limiterOn ? 'limiter-led-active' : ''}`} />
-                          <span>LIMITER</span>
+                          <div className={`sustain-led ${liveMode ? 'live-led-active' : limiterOn ? 'limiter-led-active' : ''}`} />
+                          <span>{liveMode ? 'LIVE MODE' : 'LIMITER'}</span>
                         </button>
                       </div>
                     </div>
@@ -1251,7 +1298,7 @@ function App() {
           {isMobilePhone && mobileTab !== 'mixer' && (
             <div className="mobile-master-dock">
               <div className="mobile-dock-level">
-                <VuMeter remoteLevel={remoteMeterLevel} isRemote={isRemoteMode} />
+                <VuMeter remoteLevel={remoteMeterLevel} isRemote={isRemoteMode} variant="line" />
               </div>
               <div className="mobile-dock-knobs">
                 <Knob label="VOL" min={0} max={127} value={masterVolume} onChange={handleMasterVolume} size={34} />
@@ -1266,13 +1313,13 @@ function App() {
                   SUSTAIN
                 </button>
                 <button
-                  className={`mobile-dock-sustain ${limiterOn ? 'active' : ''}`}
-                  style={limiterOn ? { borderColor: '#00838f', color: '#00e5ff' } : {}}
+                  className={`mobile-dock-sustain ${limiterOn && !liveMode ? 'active' : ''} ${liveMode ? 'live-mode' : ''}`}
+                  style={limiterOn && !liveMode ? { borderColor: '#00838f', color: '#00e5ff' } : {}}
                   onClick={(e) => { e.stopPropagation(); handleLimiterToggle(); }}
-                  disabled={!engineStarted && !isRemoteMode}
-                  title="Toggle Master Anti-Clip Limiter"
+                  disabled={(!engineStarted && !isRemoteMode) || liveMode}
+                  title={liveMode ? 'Live Mode is on: limiter bypassed for lower latency' : 'Toggle Master Anti-Clip Limiter'}
                 >
-                  LIMITER
+                  {liveMode ? 'LIVE' : 'LIMITER'}
                 </button>
               </div>
             </div>

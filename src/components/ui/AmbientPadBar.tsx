@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
-  droneEngine,
   DRONE_KEYS,
   DRONE_SOUND_OPTIONS,
   type DroneKey,
@@ -8,88 +7,54 @@ import {
 } from '../../audio/drone';
 import { Knob } from './Knob';
 
+/** The same drone works for a key and its relative minor: show both on each pad. */
+const RELATIVE_MINOR: Record<DroneKey, string> = {
+  'C': 'Am', 'C#': 'Bbm', 'D': 'Bm', 'Eb': 'Cm', 'E': 'C#m', 'F': 'Dm',
+  'F#': 'Ebm', 'G': 'Em', 'Ab': 'Fm', 'A': 'F#m', 'Bb': 'Gm', 'B': 'G#m',
+};
+
+const PAD_COLORS = ['cyan', 'orange', 'green', 'red', 'yellow', 'purple'];
+
 interface AmbientPadBarProps {
-  engineStarted: boolean;
-  isRemoteMode?: boolean;
-  remotePlaying?: boolean;
-  remoteKey?: DroneKey;
-  remoteVolume?: number;
-  onRemotePadClick?: (k: DroneKey) => void;
-  onRemoteVolumeChange?: (v: number) => void;
+  /** Pads respond (engine running on the host, or connected as a remote) */
+  enabled: boolean;
+  playing: boolean;
+  currentKey: DroneKey;
+  volume: number;
+  sound: DroneSoundType;
+  onPadClick: (key: DroneKey) => void;
+  onStop: () => void;
+  onVolumeChange: (volume: number) => void;
+  onSoundChange: (sound: DroneSoundType) => void;
 }
 
+/**
+ * Worship pads: a sustained drone in any key. Tap a pad to start it (or cross-fade to a new
+ * key), tap the sounding pad or STOP to fade it out. State lives in App so it survives tab
+ * switches on phones and stays in sync with a remote.
+ */
 export const AmbientPadBar: React.FC<AmbientPadBarProps> = ({
-  engineStarted,
-  isRemoteMode = false,
-  remotePlaying = false,
-  remoteKey = 'C',
-  remoteVolume = 75,
-  onRemotePadClick,
-  onRemoteVolumeChange,
+  enabled,
+  playing,
+  currentKey,
+  volume,
+  sound,
+  onPadClick,
+  onStop,
+  onVolumeChange,
+  onSoundChange,
 }) => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentKey, setCurrentKey] = useState<DroneKey>('C');
-  const [soundType, setSoundType] = useState<DroneSoundType>('tws-foundation');
-  const [volume, setVolume] = useState(75);
-
-  const effectivePlaying = isRemoteMode ? remotePlaying : isPlaying;
-  const effectiveKey = isRemoteMode ? remoteKey : currentKey;
-  const effectiveVolume = isRemoteMode ? remoteVolume : volume;
-
-  useEffect(() => {
-    if (!isRemoteMode) {
-      droneEngine.setOnStateChange((playing, key, vol) => {
-        setIsPlaying(playing);
-        setCurrentKey(key);
-        setVolume(vol);
-      });
-    }
-  }, [isRemoteMode]);
-
-  const handlePadClick = (k: DroneKey) => {
-    if (isRemoteMode) {
-      onRemotePadClick?.(k);
-      return;
-    }
-    if (!engineStarted) return;
-    if (isPlaying && currentKey === k) {
-      droneEngine.toggle();
-    } else {
-      droneEngine.play(k);
-    }
-  };
-
-  const handleSoundChange = (s: DroneSoundType) => {
-    setSoundType(s);
-    if (!isRemoteMode) {
-      droneEngine.setSoundType(s);
-    }
-  };
-
-  const handleVolumeChange = (v: number) => {
-    if (isRemoteMode) {
-      onRemoteVolumeChange?.(v);
-    } else {
-      setVolume(v);
-      droneEngine.setVolume(v);
-    }
-  };
-
-  // Helper for Arturia backlit pad colors
-  const getPadColorClass = (idx: number) => {
-    const colors = ['cyan', 'orange', 'green', 'red', 'yellow', 'purple'];
-    return `pad-color-${colors[idx % colors.length]}`;
-  };
+  const soundName = DRONE_SOUND_OPTIONS.find((o) => o.id === sound)?.name ?? '';
 
   return (
-    <div className={`ambient-pad-module-panel ${effectivePlaying ? 'active' : ''}`}>
+    <div className={`ambient-pad-module-panel ${playing ? 'active' : ''}`}>
       {/* Module Header */}
       <div className="module-header">
         <div className="module-title-wrap">
-          <div className={`module-led purple-led ${effectivePlaying ? 'active' : ''}`} />
+          <div className={`module-led purple-led ${playing ? 'active' : ''}`} />
           <span className="module-badge worship-badge">WORSHIP PADS</span>
-          {effectivePlaying && (
-            <div className="pad-wave-animation pad-wave-mini">
+          {playing && (
+            <div className="pad-wave-animation pad-wave-mini" aria-label={`Playing ${currentKey}`}>
               <span className="wave-bar b1" />
               <span className="wave-bar b2" />
               <span className="wave-bar b3" />
@@ -104,9 +69,10 @@ export const AmbientPadBar: React.FC<AmbientPadBarProps> = ({
           <select
             id="pad-texture-select"
             className="pad-texture-select"
-            value={soundType}
-            onChange={(e) => handleSoundChange(e.target.value as DroneSoundType)}
-            disabled={!engineStarted && !isRemoteMode}
+            value={sound}
+            onChange={(e) => onSoundChange(e.target.value as DroneSoundType)}
+            disabled={!enabled}
+            title={soundName}
           >
             {DRONE_SOUND_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -117,37 +83,39 @@ export const AmbientPadBar: React.FC<AmbientPadBarProps> = ({
         </div>
       </div>
 
-      {/* Module Content: Pads Grid + Volume Knob */}
+      {/* Module Content: Pads Grid + Controls */}
       <div className="pad-module-body">
-        {/* 12 Key Backlit Silicone Pads Grid (2 rows x 6 cols) */}
         <div className="drum-pads-matrix">
           {DRONE_KEYS.map((k, idx) => {
-            const active = effectivePlaying && effectiveKey === k;
+            const active = playing && currentKey === k;
             return (
               <button
                 key={k}
-                className={`arturia-pad ${active ? 'active' : ''} ${getPadColorClass(idx)}`}
-                onClick={() => handlePadClick(k)}
-                disabled={!engineStarted && !isRemoteMode}
-                title={`Ambient Drone Pad in key of ${k}`}
+                className={`arturia-pad pad-color-${PAD_COLORS[idx % PAD_COLORS.length]} ${active ? 'active' : ''}`}
+                onClick={() => onPadClick(k)}
+                disabled={!enabled}
+                aria-pressed={active}
+                title={active ? `Fade out the ${k} pad` : `Play pad in ${k} / ${RELATIVE_MINOR[k]}`}
               >
                 <span className="arturia-pad-label">{k}</span>
+                <span className="arturia-pad-minor">{RELATIVE_MINOR[k]}</span>
                 {active && <span className="pad-active-glow" />}
               </button>
             );
           })}
         </div>
 
-        {/* Pad Master Volume Knob */}
         <div className="pad-controls-col">
-          <Knob
-            label="PAD VOL"
-            min={0}
-            max={127}
-            value={effectiveVolume}
-            onChange={handleVolumeChange}
-            size={40}
-          />
+          <Knob label="PAD VOL" min={0} max={127} value={volume} onChange={onVolumeChange} size={40} />
+          <button
+            className={`pad-stop-btn ${playing ? 'armed' : ''}`}
+            onClick={onStop}
+            disabled={!enabled || !playing}
+            title="Fade out the pad"
+          >
+            <span className="pad-stop-icon" />
+            STOP
+          </button>
         </div>
       </div>
     </div>

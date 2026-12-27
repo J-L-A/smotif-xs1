@@ -4,9 +4,12 @@ import { engine } from '../../audio/engine';
 interface VuMeterProps {
   remoteLevel?: number;
   isRemote?: boolean;
+  /** 'line': slim horizontal bar for tight spaces (phone dock) */
+  variant?: 'led' | 'line';
 }
 
-export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = false }) => {
+export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = false, variant = 'led' }) => {
+  const horizontal = variant === 'line';
   const levelRef = useRef<HTMLDivElement>(null);
   const peakRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | undefined>(undefined);
@@ -77,12 +80,12 @@ export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = fa
       const safePeak = Math.max(0, Math.min(1, peakLevel));
 
       if (levelRef.current) {
-        const topInset = 100 - (safeLevel * 100);
-        levelRef.current.style.clipPath = `inset(${topInset}% 0 0 0)`;
+        const inset = 100 - (safeLevel * 100);
+        levelRef.current.style.clipPath = horizontal ? `inset(0 ${inset}% 0 0)` : `inset(${inset}% 0 0 0)`;
       }
       if (peakRef.current) {
-        const peakY = 100 - (safePeak * 100);
-        peakRef.current.style.top = `${peakY}%`;
+        if (horizontal) peakRef.current.style.left = `${safePeak * 100}%`;
+        else peakRef.current.style.top = `${100 - (safePeak * 100)}%`;
       }
     };
 
@@ -91,7 +94,25 @@ export const VuMeter: React.FC<VuMeterProps> = ({ remoteLevel = 0, isRemote = fa
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [isRemote]);
+  }, [isRemote, horizontal]);
+
+  if (horizontal) {
+    return (
+      <div className="line-meter" role="meter" aria-label="Master level">
+        <div className="line-meter-track">
+          <div className="line-meter-fill" ref={levelRef} />
+          <div className="line-meter-peak" ref={peakRef} />
+        </div>
+        <div className="line-meter-scale">
+          <span>-48</span>
+          <span>-24</span>
+          <span>-12</span>
+          <span>0</span>
+          <span>+6</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="led-meter">

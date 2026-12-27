@@ -38,6 +38,13 @@ export const DRONE_SOUND_OPTIONS: DroneSoundOption[] = [
   { id: 'lofi-tape', name: 'LoFi Tape', desc: 'Wow and flutter with saturated warmth' },
 ];
 
+export interface DroneState {
+  playing: boolean;
+  key: DroneKey;
+  volume: number;
+  sound: DroneSoundType;
+}
+
 export const DRONE_KEYS: DroneKey[] = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 // Base frequencies for C3-B3 (Hz)
@@ -100,7 +107,7 @@ export class AmbientDroneEngine {
     }, afterSec * 1000);
   }
 
-  private onStateChangeCb?: (isPlaying: boolean, key: DroneKey, volume: number) => void;
+  private stateListeners = new Set<(state: DroneState) => void>();
 
   private getOrCreateNoiseBuffer(): AudioBuffer | null {
     if (!this.ctx) return null;
@@ -237,12 +244,19 @@ export class AmbientDroneEngine {
     diffOutput.connect(this.mainDroneGain);
   }
 
-  setOnStateChange(cb: (isPlaying: boolean, key: DroneKey, volume: number) => void) {
-    this.onStateChangeCb = cb;
+  get state(): DroneState {
+    return { playing: this._isPlaying, key: this._currentKey, volume: this._volume, sound: this._soundType };
+  }
+
+  /** Subscribe to play/key/volume/texture changes; returns the unsubscribe function. */
+  addStateListener(cb: (state: DroneState) => void): () => void {
+    this.stateListeners.add(cb);
+    return () => { this.stateListeners.delete(cb); };
   }
 
   private notify() {
-    this.onStateChangeCb?.(this._isPlaying, this._currentKey, this._volume);
+    const state = this.state;
+    this.stateListeners.forEach((cb) => cb(state));
   }
 
   get isPlaying(): boolean {
@@ -283,6 +297,7 @@ export class AmbientDroneEngine {
       // Smoothly crossfade to new sound texture
       this.startVoice(this._currentKey, 1.8);
     }
+    this.notify();
   }
 
   setKey(key: DroneKey) {

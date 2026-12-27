@@ -5656,3 +5656,200 @@ body {
 .workstation-body.mobile-phone-mode .patch-module-panel { overflow: hidden; }
 .synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .fader-btn { width: 32px; height: 30px; }
 .synth-chassis.remote-touch-mode .workstation-body.mobile-phone-mode .fader-buttons { gap: 4px; }
+
+/* Live mode: the limiter slot shows the low-latency state instead (not clickable) */
+.limiter-btn.live-mode,
+.limiter-btn.live-mode:disabled {
+  background: #102a1c;
+  border-color: #2e7d32;
+  color: #b9f6ca;
+  opacity: 1;
+  cursor: default;
+}
+.limiter-btn .live-led-active {
+  background: #00e676 !important;
+  box-shadow: 0 0 8px #00e676, 0 0 2px #fff !important;
+}
+.mobile-dock-sustain.live-mode,
+.mobile-dock-sustain.live-mode:disabled {
+  border-color: #2e7d32;
+  color: #00c853;
+  opacity: 1;
+}
+
+/* ═══ WORSHIP PADS v1.1.6: taller pads that fill the panel, relative-minor label, STOP ═══ */
+.drum-pads-matrix { align-self: stretch; }
+.arturia-pad {
+  height: auto;
+  min-height: 30px;
+  flex-direction: column;
+  gap: 1px;
+  background: linear-gradient(180deg, #20232b 0%, #16181e 100%);
+}
+.arturia-pad-label { font-size: 12px; line-height: 1; }
+.arturia-pad-minor {
+  font-family: 'Inter', sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: 0.3px;
+  z-index: 2;
+}
+.arturia-pad.active .arturia-pad-minor { color: rgba(255, 255, 255, 0.8); }
+/* The sounding pad breathes slowly, so it reads as "on" from across a stage */
+.arturia-pad.active { animation: padBreath 3.2s ease-in-out infinite; }
+@keyframes padBreath {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arturia-pad.active { animation: none; }
+}
+
+.pad-controls-col { gap: 6px; }
+.pad-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 56px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #d0cbc3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #8a8478;
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.pad-stop-btn .pad-stop-icon {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+.pad-stop-btn.armed {
+  background: #2a1030;
+  border-color: #aa00ff;
+  color: #ea80fc;
+  box-shadow: 0 0 8px rgba(170, 0, 255, 0.25);
+}
+.pad-stop-btn:disabled { opacity: 0.5; cursor: default; }
+.pad-stop-btn:active:not(:disabled) { transform: scale(0.96); }
+
+/* Phones (portrait): 4 × 3 grid of big square-ish pads, controls in a row underneath */
+.workstation-body.mobile-phone-mode .pad-module-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 0;
+}
+.workstation-body.mobile-phone-mode .drum-pads-matrix {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+.workstation-body.mobile-phone-mode .arturia-pad { min-height: 56px; border-radius: 10px; }
+.workstation-body.mobile-phone-mode .arturia-pad-label { font-size: 20px; }
+.workstation-body.mobile-phone-mode .arturia-pad-minor { font-size: 10px; }
+.workstation-body.mobile-phone-mode .pad-controls-col {
+  flex-direction: row;
+  justify-content: space-between;
+  border-left: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 6px 2px 0;
+}
+.workstation-body.mobile-phone-mode .pad-controls-col .knob-container { flex-direction: row; gap: 8px; }
+.workstation-body.mobile-phone-mode .pad-stop-btn { height: 44px; min-width: 120px; font-size: 11px; }
+.workstation-body.mobile-phone-mode .module-header { flex-wrap: wrap; gap: 6px; }
+.workstation-body.mobile-phone-mode .pad-texture-wrap { flex: 1 1 auto; justify-content: flex-end; }
+.workstation-body.mobile-phone-mode .pad-texture-select { min-height: 36px; font-size: 12px; max-width: 220px; }
+
+/* Phones (landscape, short): back to one 6 × 2 block with the controls on the side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .workstation-body.mobile-phone-mode .pad-module-body { flex-direction: row; }
+  .workstation-body.mobile-phone-mode .drum-pads-matrix {
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .workstation-body.mobile-phone-mode .arturia-pad { min-height: 40px; }
+  .workstation-body.mobile-phone-mode .pad-controls-col {
+    flex-direction: column;
+    border-top: none;
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 0 0 0 8px;
+  }
+  .workstation-body.mobile-phone-mode .pad-controls-col .knob-container { flex-direction: column; gap: 2px; }
+  .workstation-body.mobile-phone-mode .pad-stop-btn { min-width: 72px; height: 40px; }
+}
+
+/* ═══ Phone dock: full-width line meter on top, controls underneath ═══ */
+.mobile-master-dock { flex-wrap: wrap; row-gap: 4px; }
+.mobile-master-dock .mobile-dock-level,
+.workstation-body .mobile-master-dock .mobile-dock-level {
+  order: -1;
+  flex: 1 0 100%;
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+.line-meter { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.line-meter-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: #1a1c22;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.line-meter-fill {
+  position: absolute;
+  inset: 0;
+  /* Same zones as the scale: green to -12 (50%), amber to 0 dB (75%), red above */
+  background: linear-gradient(90deg, #00c853 0%, #00e676 48%, #ffd600 54%, #ff9100 73%, #ff1744 77%, #ff1744 100%);
+  clip-path: inset(0 100% 0 0);
+}
+.line-meter-peak {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  opacity: 0.85;
+}
+.line-meter-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Inter', sans-serif;
+  font-size: 7.5px;
+  font-weight: 700;
+  color: #8a8f9c;
+  line-height: 1;
+}
+
+/* Phones: the REC button was hidden but its dark frame stayed as an empty pill. Show a compact REC
+   instead (there's room once POWER ON disappears) without the frame. */
+.synth-chassis:has(.mobile-phone-mode) .recorder-section {
+  padding: 0;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.synth-chassis:has(.mobile-phone-mode) .top-bar-right .record-btn {
+  display: inline-flex !important;
+  height: 30px;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 9px;
+}
+.synth-chassis:has(.mobile-phone-mode) .record-btn .record-dot { background: #ff5252; }
+.synth-chassis:has(.mobile-phone-mode) .record-time { font-size: 11px; }

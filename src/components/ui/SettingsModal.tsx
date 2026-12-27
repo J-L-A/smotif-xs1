@@ -35,6 +35,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [ecoMode, setEcoMode] = useState(() => engine.ecoMode);
+  const [liveMode, setLiveMode] = useState(() => engine.liveMode);
+  useEffect(() => engine.addLiveModeListener(setLiveMode), []);
   const [healthStatus, setHealthStatus] = useState(() => engine.getHealthStatus());
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [midiLog, setMidiLog] = useState<MidiLogEntry[]>(() => midiManager.getMidiLog());
@@ -435,15 +437,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="setting-row">
                 <div className="setting-info">
+                  <div className="setting-label">Live Mode (Low Latency)</div>
+                  <div className="setting-desc">
+                    Bypasses the bus compressor and peak limiter, which each delay the sound ~6 ms: about 12 ms faster
+                    per note. A zero-delay soft clipper still protects the output. In the browser it also requests the
+                    smallest audio buffer (applies the next time audio starts). If you hear crackles, turn it off.
+                  </div>
+                </div>
+                <div className="setting-control">
+                  <div className="velocity-curve-group">
+                    {[true, false].map((active) => (
+                      <button
+                        key={String(active)}
+                        className={`curve-btn ${liveMode === active ? 'active' : ''}`}
+                        onClick={() => engine.setLiveMode(active)}
+                      >
+                        {active ? 'ON' : 'OFF'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <div className="setting-info">
                   <div className="setting-label">Audio Engine Latency</div>
-                  <div className="setting-desc">Output latency reported by your audio device (buffer + driver)</div>
+                  <div className="setting-desc">Total delay from key to speaker: audio device buffer + driver + master bus processing</div>
                 </div>
                 <div className="setting-control">
                   <span className="badge-pill badge-green">{(() => {
                     const ctx = engine.audioContext;
                     if (!ctx) return 'START ENGINE TO MEASURE';
-                    const ms = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000);
-                    return ms > 0 ? `~${ms} ms OUTPUT LATENCY` : 'LOW LATENCY';
+                    const device = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000);
+                    const processing = liveMode ? 0 : engine.processingLatencyMs;
+                    return device > 0
+                      ? `~${device + processing} ms TOTAL${processing ? ` (${processing} ms PROCESSING)` : ''}`
+                      : (processing ? `+${processing} ms PROCESSING` : 'LOW LATENCY');
                   })()}</span>
                 </div>
               </div>
@@ -454,14 +483,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="setting-desc">Dynamics glue compressor and high-shelf sheen filter</div>
                 </div>
                 <div className="setting-control">
-                  <span className="badge-pill badge-cyan">ACTIVE ({healthStatus.sampleRate ? `${healthStatus.sampleRate / 1000} kHz` : 'Direct DAC'} / 24-bit)</span>
+                  <span className="badge-pill badge-cyan">
+                    {liveMode ? 'EQ ONLY (LIVE MODE)' : 'ACTIVE'} ({healthStatus.sampleRate ? `${healthStatus.sampleRate / 1000} kHz` : 'Direct DAC'} / 24-bit)
+                  </span>
                 </div>
               </div>
 
               <div className="setting-row">
                 <div className="setting-info">
                   <div className="setting-label">Master Anti-Clip Limiter</div>
-                  <div className="setting-desc">Fast-attack true peak limiter (-0.8 dBFS ceiling) to prevent digital clipping when combining multiple voices</div>
+                  <div className="setting-desc">
+                    {liveMode
+                      ? 'Bypassed while Live Mode is on: the zero-delay soft clipper protects the output instead'
+                      : 'Fast-attack true peak limiter (-0.8 dBFS ceiling) to prevent digital clipping when combining multiple voices'}
+                  </div>
                 </div>
                 <div className="setting-control">
                   <div className="velocity-curve-group">
@@ -470,6 +505,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={String(active)}
                         className={`curve-btn ${(settings.limiter ?? true) === active ? 'active' : ''}`}
                         onClick={() => handleUpdate({ limiter: active })}
+                        disabled={liveMode}
+                        style={liveMode ? { opacity: 0.45 } : undefined}
                       >
                         {active ? 'ON' : 'OFF'}
                       </button>
@@ -543,8 +580,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <div className="diag-item">
                     <span className="diag-label">Peak Limiter</span>
-                    <span className="diag-val" style={{ color: (settings.limiter ?? true) ? '#00e676' : '#ff9100' }}>
-                      {(settings.limiter ?? true) ? 'ACTIVE (-0.8 dB)' : 'BYPASS'}
+                    <span className="diag-val" style={{ color: liveMode ? '#00bcd4' : (settings.limiter ?? true) ? '#00e676' : '#ff9100' }}>
+                      {liveMode ? 'LIVE (SOFT CLIP)' : (settings.limiter ?? true) ? 'ACTIVE (-0.8 dB)' : 'BYPASS'}
                     </span>
                   </div>
                 </div>

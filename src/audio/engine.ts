@@ -54,6 +54,15 @@ export interface TriggeredVoice {
 //   shape: >1 = stays mellow until you dig in (bark), <1 = opens up quickly
 // Giving every instrument its own curve is a big part of what makes them feel
 // different under the fingers, even before the samples are considered.
+/** Running inside the Electron desktop app (exposed by the preload script). */
+const IS_ELECTRON = typeof window !== 'undefined' && (window as any).electronAPI?.isElectron === true;
+
+/**
+ * Each DynamicsCompressorNode delays the signal by a fixed ~6 ms look-ahead (Chrome, Safari,
+ * Firefox and Electron alike), so the glue compressor + peak limiter add ~12 ms to every note.
+ */
+export const COMPRESSOR_LOOKAHEAD_MS = 6;
+
 const VELOCITY_BRIGHTNESS: Partial<Record<LayerType, [base: number, range: number, shape: number]>> = {
   // Acoustic pianos
   'splendid-grand-piano':     [2800, 17200, 1.35], // felt hammers: warm soft, brilliant hard
@@ -127,6 +136,13 @@ export class SynthEngine {
   private outputGain: GainNode | null = null;
   private _limiterEnabled = true;
   private limiterNode: DynamicsCompressorNode | null = null;
+  // Live mode: route around both compressors (glue + limiter) to remove their look-ahead delay
+  private _liveMode = IS_ELECTRON;
+  private _liveModeListeners: Set<(on: boolean) => void> = new Set();
+  private glueIn: GainNode | null = null;
+  private glueBypass: GainNode | null = null;
+  private limiterIn: GainNode | null = null;
+  private limiterBypass: GainNode | null = null;
   private eqPresence: BiquadFilterNode | null = null;
   private eqAir: BiquadFilterNode | null = null;
   private _presence = 64; // 0-127, default 64 (neutral acoustic presence)
@@ -154,6 +170,10 @@ export class SynthEngine {
       const savedLimiter = localStorage.getItem('smotif-limiter-enabled');
       if (savedLimiter !== null) {
         this._limiterEnabled = JSON.parse(savedLimiter);
+      }
+      const savedLive = localStorage.getItem('smotif-live-mode');
+      if (savedLive !== null) {
+        this._liveMode = JSON.parse(savedLive) === true;
       }
       const savedPresence = localStorage.getItem('smotif-presence');
       if (savedPresence !== null) {
@@ -198,6 +218,22 @@ export class SynthEngine {
   get ecoMode() { return this._ecoMode; }
   setEcoMode(val: boolean) { this._ecoMode = val; }
   get limiterEnabled() { return this._limiterEnabled; }
+  get liveMode() { return this._liveMode; }
+  /** Extra delay the master bus processing adds right now, in ms. */
+  get processingLatencyMs() { return this._liveMode ? 0 : 2 * COMPRESSOR_LOOKAHEAD_MS; }
+  setLiveMode(val: boolean) {
+    if (val === this._liveMode) return;
+    this._liveMode = val;
+    try {
+      localStorage.setItem('smotif-live-mode', JSON.stringify(val));
+    } catch {}
+    this.applyLiveRouting(0.03);
+    this._liveModeListeners.forEach(cb => cb(val));
+  }
+  addLiveModeListener(cb: (on: boolean) => void) {
+    this._liveModeListeners.add(cb);
+    return () => { this._liveModeListeners.delete(cb); };
+  }
   setLimiterEnabled(val: boolean) {
     this._limiterEnabled = val;
     this.applyLimiterSettings();
@@ -325,10 +361,10 @@ export class SynthEngine {
     // eliminates the browser/OS-level resampling buffer (+10ms to +25ms latency penalty).
     // In Electron (desktop app), use latencyHint: 0 for minimum possible buffer (5–15ms on Windows).
     // In browser, 'interactive' is safer as 0 may cause glitches on some OS/driver combinations.
-    const isElectron = typeof (window as any).electronAPI !== 'undefined' && (window as any).electronAPI?.isElectron === true;
+    // Live mode asks the browser for its smallest buffer too (applies when audio starts).
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     this.ctx = new AudioContextClass({
-      latencyHint: isElectron ? 0 : 'interactive',
+      latencyHint: IS_ELECTRON || this._liveMode ? 0 : 'interactive',
     });
 
     // Intercept node creation ONLY while a keyboard voice is being started, so each voice
@@ -480,9 +516,18 @@ export class SynthEngine {
     this.outputGain = this.ctx.createGain();
     
     // Connect the chain:
-    // masterGain -> compressor -> eqSub -> eqWarmth -> eqDeBox -> eqPresence -> eqAir -> limiterNode -> analyser -> outputGain -> destination
-    this.masterGain.connect(compressor);
+    // masterGain -> [glue compressor | live bypass] -> eqSub -> eqWarmth -> eqDeBox -> eqPresence
+    //   -> eqAir -> [limiter | live bypass] -> soft clipper -> analyser -> outputGain -> destination
+    // The compressor/bypass pairs are cross-faded by applyLiveRouting() so switching never clicks.
+    this.glueIn = this.ctx.createGain();
+    this.glueBypass = this.ctx.createGain();
+    this.limiterIn = this.ctx.createGain();
+    this.limiterBypass = this.ctx.createGain();
+    this.masterGain.connect(this.glueIn);
+    this.glueIn.connect(compressor);
     compressor.connect(eqSub);
+    this.masterGain.connect(this.glueBypass);
+    this.glueBypass.connect(eqSub);
     eqSub.connect(eqWarmth);
     eqWarmth.connect(eqDeBox);
     eqDeBox.connect(this.eqPresence);
@@ -495,8 +540,12 @@ export class SynthEngine {
     safetyClipper.curve = this.createSafetyClipCurve() as any;
     safetyClipper.oversample = '2x';
 
-    this.eqAir.connect(this.limiterNode);
+    this.eqAir.connect(this.limiterIn);
+    this.limiterIn.connect(this.limiterNode);
     this.limiterNode.connect(clipDrive);
+    this.eqAir.connect(this.limiterBypass);
+    this.limiterBypass.connect(clipDrive);
+    this.applyLiveRouting(0);
     clipDrive.connect(safetyClipper);
     safetyClipper.connect(this.analyser);
     this.analyser.connect(this.outputGain);
@@ -546,6 +595,26 @@ export class SynthEngine {
   }
 
   // ─── Master Anti-Clip Limiter ───────────────────────────
+
+  /** Cross-fades between the compressed path and the zero-delay live path. */
+  private applyLiveRouting(fadeSec: number) {
+    if (!this.ctx || !this.glueIn || !this.glueBypass || !this.limiterIn || !this.limiterBypass) return;
+    const now = this.ctx.currentTime;
+    const live = this._liveMode;
+    const set = (node: GainNode, target: number) => {
+      node.gain.cancelScheduledValues(now);
+      if (fadeSec <= 0) {
+        node.gain.setValueAtTime(target, now);
+      } else {
+        node.gain.setValueAtTime(node.gain.value, now);
+        node.gain.linearRampToValueAtTime(target, now + fadeSec);
+      }
+    };
+    set(this.glueIn, live ? 0 : 1);
+    set(this.glueBypass, live ? 1 : 0);
+    set(this.limiterIn, live ? 0 : 1);
+    set(this.limiterBypass, live ? 1 : 0);
+  }
 
   private applyLimiterSettings() {
     if (!this.limiterNode || !this.ctx) return;
@@ -2554,6 +2623,8 @@ export class SynthEngine {
       layersCount: this._layers.length,
       layersLoaded: this._layers.filter(l => l.loaded).length,
       limiterEnabled: this._limiterEnabled,
+      liveMode: this._liveMode,
+      processingLatencyMs: this.processingLatencyMs,
       baseLatencyMs: this.ctx && this.ctx.baseLatency ? Math.round(this.ctx.baseLatency * 1000) : 5,
       outputLatencyMs: this.ctx && (this.ctx as any).outputLatency ? Math.round((this.ctx as any).outputLatency * 1000) : 10,
     };
