@@ -2302,21 +2302,26 @@ export class SynthEngine {
       }
     }
     const now = this.ctx ? this.ctx.currentTime : 0;
-    const fade = _fadeSec ?? 0.028; // 28ms click-free fade
+    const fade = _fadeSec ?? 0.028; // 28 ms click-free fade
+    // Fast exponential fade, and the sample is only stopped once it is ~60 dB down
+    const tau = fade / 4;
+    const stopAt = now + fade + 0.02;
 
+    let envelopeControlled = false;
     if (voice.parts && voice.parts.length > 0 && this.ctx) {
       for (const part of voice.parts) {
         if (part.env) {
           try {
             part.env.gain.cancelScheduledValues(now);
             part.env.gain.setValueAtTime(part.env.gain.value, now);
-            part.env.gain.setTargetAtTime(0, now, fade * 0.35);
+            part.env.gain.setTargetAtTime(0, now, tau);
+            envelopeControlled = true;
           } catch {}
         }
         if (part.src) {
           try {
             part.src.loop = false;
-            part.src.stop(now + fade + 0.01);
+            part.src.stop(stopAt);
           } catch {}
         }
       }
@@ -2324,14 +2329,20 @@ export class SynthEngine {
       for (const src of voice.sources) {
         try {
           src.loop = false;
-          src.stop(now + fade + 0.01);
+          src.stop(stopAt);
         } catch {}
       }
     }
 
-    try {
-      voice.stop?.(fade);
-    } catch {}
+    // Don't also call the instrument's own stop when we faded the envelope ourselves: smplr's
+    // stop() cancels that fade (and stop(<duration>) was read as a time in the past, which cut
+    // the sample at full level: the click heard when re-striking chords or stealing voices).
+    // When it is needed, it gets an absolute time, as smplr expects.
+    if (!envelopeControlled) {
+      try {
+        voice.stop?.(now + fade);
+      } catch {}
+    }
   }
 
   /** Steal voices (oldest released tails first) until there is room for `incoming` new voices. */
