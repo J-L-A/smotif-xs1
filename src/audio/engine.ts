@@ -858,7 +858,7 @@ export class SynthEngine {
    *    - Knob at ~64: Pure authentic concert grand physics.
    *    - When sustain pedal is engaged, notes bloom with lush singing decay (1.8s - 3.8s).
    */
-  getAcousticVoiceReleaseTime(note: number, layerType: LayerType, forcePedaled = false): number {
+  getAcousticVoiceReleaseTime(note: number, layerType: LayerType, forcePedaled = false, ignorePedal = false): number {
     const norm = this._decay / 127;
     // Scale smoothly with DECAY knob: 0.70x at min, 1.0x at mid (~64), 2.2x at max
     const knobScale = 0.70 + Math.pow(norm, 1.2) * 1.50;
@@ -868,7 +868,7 @@ export class SynthEngine {
     const polyCoupling = 1.0 + Math.min(0.40, (activeKeys - 1) * 0.09);
 
     // When pedal is engaged (or note is sustained), provide an expansive, singing, prolonged acoustic fade out
-    const isPedaled = forcePedaled || this._sustain || this._pedalDepth > 0;
+    const isPedaled = !ignorePedal && (forcePedaled || this._sustain || this._pedalDepth > 0);
     const sustainBonus = isPedaled ? (3.6 + this._pedalDepth * 2.0) : 1.0;
 
     // ── 1. Acoustic Concert Grand Pianos ────────────────────────
@@ -2201,13 +2201,13 @@ export class SynthEngine {
 
   private releaseSustainedNotes() {
     for (const note of this._sustainedNotes) {
-      this.releaseNote(note);
+      this.releaseNote(note, true);
     }
     this._sustainedNotes.clear();
     this.updateSympatheticAcousticBloom();
   }
 
-  private releaseNote(note: number) {
+  private releaseNote(note: number, fromPedal = false) {
     const triggered = this._playingNotes.get(note);
     if (!triggered) return;
 
@@ -2230,7 +2230,8 @@ export class SynthEngine {
       const isStaccato = holdDuration < 0.22 && !this._sustain && this._pedalDepth <= 0;
 
       // Smooth, natural exponential acoustic decay on envelope gains
-      const baseRelTime = voice.release || 0.6;
+      // Dampers falling on many ringing strings at once settle slightly slower than one key
+      const baseRelTime = (voice.release || 0.6) * (fromPedal ? 1.25 : 1);
       const relTime = isStaccato ? Math.min(0.28, baseRelTime * 0.35) : baseRelTime;
       const tau = Math.max(0.035, relTime / 3.2);
       voice.relStart = now;
@@ -2420,7 +2421,11 @@ export class SynthEngine {
     // voices of this key are released cleanly instead of stacking duplicate loops.
     const previous = this._playingNotes.get(note);
     if (previous) {
-      for (const v of previous) this.killVoice(v);
+      // Iterate a copy: killVoice() splices each voice out of this same array, and iterating the
+      // live array skipped every second voice. On multi-layer patches the skipped layer was left
+      // ringing, untracked and never released (heard as notes sounding long after playing,
+      // whenever keys were re-struck with the pedal down).
+      for (const v of [...previous]) this.killVoice(v);
       this._playingNotes.delete(note);
     }
 
@@ -2442,11 +2447,14 @@ export class SynthEngine {
       const shiftedNote = note + layer.octaveShift * 12 + this._globalTranspose;
       if (shiftedNote < 0 || shiftedNote > 127) continue;
 
-      // Dexibell T2L Register & Layer-Specific Acoustic Release Time:
-      // Patch voicing scales it (tight stabs vs. long ambient tails).
+      // Register & layer-specific release time, scaled by the patch voicing (tight stabs vs.
+      // long ambient tails). It is the dampers-down time: a voice is only ever released once
+      // the key AND the pedal are up (noteOff waits while the pedal is held), so the
+      // "pedal held" length must not be baked in here. It was, and notes played with the
+      // pedal kept ringing for 5+ seconds after the pedal came up.
       const voiceRelease = Math.min(
         12,
-        this.getAcousticVoiceReleaseTime(shiftedNote, layer.type) * (layer.release ?? 1)
+        this.getAcousticVoiceReleaseTime(shiftedNote, layer.type, false, true) * (layer.release ?? 1)
       );
 
       // Velocity-dependent dynamic harmonic brightness (felt hammer timbre), darkened by patch tone:
