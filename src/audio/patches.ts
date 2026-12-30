@@ -292,9 +292,10 @@ export const MULTI_PATCHES: MultiPatch[] = [
     id: 'stage-mk1-classic',
     name: 'Mark I Classic',
     category: 'Stage',
-    description: 'A real 1977 Rhodes Mark I, nearly dry: velvet when played softly, bark when you dig in',
+    description: 'A real 1977 Rhodes Mark I, nearly dry: velvet when played softly, bark when you dig in. Tight damper release, so fast lines stay clean',
     layers: [
-      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 94, defaultReverbSend: 0.18, octaveShift: 0, pan: 0 },
+      // release 0.3: key-up stops in ~0.5 s like a real Rhodes damper (was ~1.8 s), pedal still sustains
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 94, defaultReverbSend: 0.12, octaveShift: 0, pan: 0, release: 0.3 },
     ],
   },
   {
@@ -375,6 +376,16 @@ export const MULTI_PATCHES: MultiPatch[] = [
     layers: [
       { type: 'honky-tonk-piano', label: 'HONKY', color: '#ffab40', defaultVolume: 105, defaultReverbSend: 0.25, octaveShift: 0, pan: -0.15 },
       { type: 'organ', label: 'ORGAN', color: '#ff9100', defaultVolume: 69, defaultReverbSend: 0.3, octaveShift: 0, pan: 0.15, attack: 0.05, release: 0.5, tone: 0.7 },
+    ],
+  },
+  {
+    id: 'stage-alabanza-latina',
+    name: 'RHO',
+    category: 'Stage',
+    description: 'Bright, punchy grand with a touch of Mk I for fast Latin praise: tight dampers for montunos, runs and octave lines, short room',
+    layers: [
+      { type: 'yamaha-grand', label: 'GRAND', color: '#00e5ff', defaultVolume: 88, defaultReverbSend: 0.14, octaveShift: 0, pan: -0.05, release: 0.32 },
+      { type: 'rhodes-mk1', label: 'MK I', color: '#ff5252', defaultVolume: 50, defaultReverbSend: 0.1, octaveShift: 0, pan: 0.1, release: 0.3 },
     ],
   },
 
