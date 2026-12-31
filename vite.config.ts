@@ -18,9 +18,7 @@ export default defineConfig({
         main: {
           entry: 'electron/main.js',
         },
-        preload: {
-          input: import.meta.dirname + '/electron/preload.js',
-        },
+        // electron/preload.cjs is shipped as-is (CommonJS, see the file): not bundled
         renderer: {},
       }),
     ] : []),

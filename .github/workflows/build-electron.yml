@@ -90,7 +90,10 @@ jobs:
             | `SMOTIF-XS1-Portable-${{ steps.version.outputs.VERSION }}.exe` | Versión portable — solo ejecutar, sin instalar |
 
             ### ✅ Latencia optimizada para Windows 11
-            Esta versión de escritorio usa WASAPI en modo exclusivo con buffer de 256 muestras: normalmente ~10–20 ms según el driver, frente a ~30–100 ms en el navegador.
+            - Pide el búfer de audio más pequeño que permite tu tarjeta (modo compartido de baja latencia de Windows, hasta ~3 ms por bloque si el driver lo soporta).
+            - Modo Live activado por defecto y audio con prioridad alta.
+            - Opcional: **Audio exclusivo (WASAPI)** en Ajustes → Audio, para tarjetas que se quedan en 10 ms (las demás apps no podrán usar esa salida mientras SMOTIF esté abierto).
+            - F11: pantalla completa.
 
             ### Requisitos
             - Windows 10/11 (64-bit)

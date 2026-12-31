@@ -1,3 +1,4 @@
+import { IS_DESKTOP_APP, electronAPI } from '../platform';
 import {
   SplendidGrandPiano,
   Soundfont,
@@ -55,7 +56,7 @@ export interface TriggeredVoice {
 // Giving every instrument its own curve is a big part of what makes them feel
 // different under the fingers, even before the samples are considered.
 /** Running inside the Electron desktop app (exposed by the preload script). */
-const IS_ELECTRON = typeof window !== 'undefined' && (window as any).electronAPI?.isElectron === true;
+const IS_ELECTRON = IS_DESKTOP_APP;
 
 /**
  * Each DynamicsCompressorNode delays the signal by a fixed ~6 ms look-ahead (Chrome, Safari,
@@ -147,6 +148,7 @@ export class SynthEngine {
   private limiterNode: DynamicsCompressorNode | null = null;
   // Live mode: route around both compressors (glue + limiter) to remove their look-ahead delay
   private _liveMode = IS_ELECTRON;
+  private _keepAwake: GainNode | null = null;
   private _liveModeListeners: Set<(on: boolean) => void> = new Set();
   private glueIn: GainNode | null = null;
   private glueBypass: GainNode | null = null;
@@ -559,7 +561,20 @@ export class SynthEngine {
     safetyClipper.connect(this.analyser);
     this.analyser.connect(this.outputGain);
     this.outputGain.connect(this.ctx.destination);
-    
+
+    // Keep-awake signal: Chromium pauses the audio device after ~30 s of exact
+    // digital silence and has to restart it on the next note, which makes the first
+    // note after a pause (between songs) late. A constant -120 dBFS offset (far below
+    // hearing and below 16-bit resolution) keeps the device running. Only in the
+    // desktop app / Live mode, so phones still get the battery saving.
+    const keepAwake = this.ctx.createConstantSource();
+    keepAwake.offset.value = 1e-6;
+    this._keepAwake = this.ctx.createGain();
+    this._keepAwake.gain.value = IS_ELECTRON || this._liveMode ? 1 : 0;
+    keepAwake.connect(this._keepAwake);
+    this._keepAwake.connect(this.ctx.destination);
+    keepAwake.start();
+
     this.setAudioOutputMode(this._audioOutputMode);
 
     // Global reverb (Jon Dattorro figure-of-eight algorithmic plate / acoustic hall)
@@ -595,12 +610,19 @@ export class SynthEngine {
     // masterOutputNode / registerPanicHandler when it is first opened.
 
     this._isInitialized = true;
+    this.notifyDesktopAudioStarted();
   }
 
   async resume() {
     if (this.ctx && this.ctx.state === 'suspended') {
       await this.ctx.resume();
+      this.notifyDesktopAudioStarted();
     }
+  }
+
+  /** Lets the desktop app raise the priority of the audio processes once they exist. */
+  private notifyDesktopAudioStarted() {
+    try { electronAPI?.audioStarted(); } catch {}
   }
 
   // ─── Master Anti-Clip Limiter ───────────────────────────
@@ -610,6 +632,7 @@ export class SynthEngine {
     if (!this.ctx || !this.glueIn || !this.glueBypass || !this.limiterIn || !this.limiterBypass) return;
     const now = this.ctx.currentTime;
     const live = this._liveMode;
+    this._keepAwake?.gain.setValueAtTime(IS_ELECTRON || live ? 1 : 0, now);
     const set = (node: GainNode, target: number) => {
       node.gain.cancelScheduledValues(now);
       if (fadeSec <= 0) {

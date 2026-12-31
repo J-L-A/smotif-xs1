@@ -6,6 +6,7 @@ import {
   type MidiLogEntry,
 } from '../../audio/midi';
 import { INSTRUMENT_CATALOG, engine } from '../../audio/engine';
+import { IS_DESKTOP_APP, IS_WINDOWS_DESKTOP, electronAPI } from '../../platform';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -37,6 +38,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [ecoMode, setEcoMode] = useState(() => engine.ecoMode);
   const [liveMode, setLiveMode] = useState(() => engine.liveMode);
   useEffect(() => engine.addLiveModeListener(setLiveMode), []);
+  // Desktop app (Windows): WASAPI exclusive mode, stored by the Electron shell
+  const [exclusiveAudio, setExclusiveAudio] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!IS_WINDOWS_DESKTOP) return;
+    electronAPI?.getAudioSettings().then((a) => setExclusiveAudio(a.exclusive)).catch(() => {});
+  }, []);
+  const changeExclusiveAudio = (on: boolean) => {
+    if (on === exclusiveAudio) return;
+    const msg = on
+      ? 'Exclusive audio gives SMOTIF the output device for itself (5 ms buffers even on drivers stuck at 10 ms). Other apps such as backing tracks or videos will not play through the same output while SMOTIF is open.\n\nThe app will restart now. Continue?'
+      : 'Return to shared audio (other apps can play through the same output). The app will restart now. Continue?';
+    if (window.confirm(msg)) electronAPI?.setExclusiveAudio(on);
+  };
   const [healthStatus, setHealthStatus] = useState(() => engine.getHealthStatus());
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [midiLog, setMidiLog] = useState<MidiLogEntry[]>(() => midiManager.getMidiLog());
@@ -459,6 +473,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
+              {IS_WINDOWS_DESKTOP && exclusiveAudio !== null && (
+                <div className="setting-row">
+                  <div className="setting-info">
+                    <div className="setting-label">Exclusive Audio (WASAPI)</div>
+                    <div className="setting-desc">
+                      Shared (recommended) uses Windows' low-latency mode and lets other apps play too. Exclusive
+                      locks 5 ms buffers even on sound cards stuck at 10 ms, but no other app can use that output
+                      while SMOTIF is open. If the sound stops or crackles, switch back to Shared. Restarts the app.
+                    </div>
+                  </div>
+                  <div className="setting-control">
+                    <div className="velocity-curve-group">
+                      {[false, true].map((on) => (
+                        <button
+                          key={String(on)}
+                          className={`curve-btn ${exclusiveAudio === on ? 'active' : ''}`}
+                          onClick={() => changeExclusiveAudio(on)}
+                        >
+                          {on ? 'EXCLUSIVE' : 'SHARED'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="setting-row">
                 <div className="setting-info">
                   <div className="setting-label">Audio Engine Latency</div>
@@ -587,7 +627,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Windows 11 Ultra-Low Latency Desktop Download */}
-                {!(window as any).electronAPI?.isElectron && (
+                {!IS_DESKTOP_APP && (
                   <div className="windows-app-banner">
                     <div className="windows-app-banner-info">
                       <div className="windows-app-banner-title">
@@ -600,7 +640,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <span>App Nativa para Windows 11 (Baja Latencia)</span>
                       </div>
                       <div className="windows-app-banner-desc">
-                        Los navegadores en Windows usan WASAPI Shared (~100-300ms). La app de escritorio usa buffer de 256 muestras (~5ms) para ejecución en vivo sin retraso.
+                        La app de escritorio pide el búfer de audio más pequeño que permite tu tarjeta (modo de baja latencia de Windows), activa el Modo Live por defecto y mantiene el audio con prioridad alta: menos retraso que en el navegador para tocar en vivo.
                       </div>
                     </div>
                     <a

@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
+import { IS_DESKTOP_APP } from './platform';
 import { engine, MULTI_PATCHES, type MultiPatch, type LayerState } from './audio/engine';
 import { midiManager } from './audio/midi';
 import { Keyboard } from './components/Keyboard';
@@ -1004,7 +1005,7 @@ function App() {
 
             {/* Download Desktop App Button: Windows only matters on desktops, not inside
                 the app itself, a remote controller, phones or touch tablets */}
-            {!(window as any).electronAPI?.isElectron && !isRemoteMode && !isMobilePhone && !isTouchOnly && (
+            {!IS_DESKTOP_APP && !isRemoteMode && !isMobilePhone && !isTouchOnly && (
               <a
                 href="https://github.com/J-L-A/smotif-xs1/releases/latest"
                 target="_blank"
